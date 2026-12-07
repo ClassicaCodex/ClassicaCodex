@@ -1688,9 +1688,9 @@ public static class SetupDataSourceCatalog
             // is already here.
             new SetupDataSource
             {
-                Title = "Classica Codex AI translations of passages with no published English",
+                Title = "Classica Codex AI translations of texts with no published English",
                 RepoUrl = AiTranslationsIngestService.RepositoryUrl,
-                DisplayNote = "about 8 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
+                DisplayNote = "about 32 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
                 DefaultDestination = aiTranslationsDestination,
 
                 // The translations are JSON, and a clone writes out only XML
@@ -1713,16 +1713,19 @@ public static class SetupDataSourceCatalog
                 },
 
                 PlainLanguageDescription =
-                    "English for passages that have none published: about 15,900 lines from 446 works in twelve "
-                    + "languages - Greek and Latin, Old Norse, Middle High German, Egyptian, Old French, Dante's "
-                    + "Italian, Hebrew and Aramaic - the passages that the Atlas of Ancient Myth, Magic in the "
-                    + "Ancient Texts and a study of demons and angels cite. Each is filed beside the text it "
-                    + "translates, line for line, as another translation of that work. "
-                    + "These are AI translations. Claude made them from the original, a second AI, Codex, checked "
-                    + "them against it, and the objections that held up were corrected; no specialist has "
-                    + "reviewed them. The reader labels every one \"Claude (AI-generated)\", and since only the "
-                    + "cited passages were translated, most cover part of a work and the edition list says how "
-                    + "much. "
+                    "English for texts that have none published, in two parts. 314 whole Latin and Greek works, "
+                    + "about 10.7 million words of English, for which we could find no complete English "
+                    + "translation by a person - from Perseus, First1KGreek, CSEL and the Patrologia Latina. "
+                    + "And about 15,800 lines from 440 more works in twelve languages - Greek and Latin, Old Norse, "
+                    + "Middle High German, Egyptian, Old French, Dante's Italian, Hebrew and Aramaic - the passages "
+                    + "that the Atlas of Ancient Myth, Magic in the Ancient Texts and a study of demons and angels "
+                    + "cite. Each is filed beside the text it translates, line for line, as another translation "
+                    + "of that work. "
+                    + "These are AI translations. Claude made them from the original and a second AI, Codex, "
+                    + "checked them against it: every cited passage, but only samples of the whole works, about "
+                    + "4% of their words. The objections that held up were corrected; no specialist has reviewed "
+                    + "them. The reader labels every one \"Claude (AI-generated)\". A cited-passage translation "
+                    + "covers part of its work, and the edition list says how much. "
                     + "Install the collections they translate first: a translation whose text is not in your "
                     + "library is skipped and noted, and running this step again after adding a collection "
                     + "picks it up. Each translation carries its source's licence, CC BY-SA 4.0 or CC BY 4.0, "
