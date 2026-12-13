@@ -331,7 +331,7 @@ public sealed class ManuscriptPagesWindow : FeatureWindow
         if (credit.Length == 0) credit = "the holding library";
 
         _terms.Text = $"{_shelfmark} - images from {credit}, loaded from their server as you look at them and " +
-                      "not saved to this computer.";
+                      SystemWords.Say("not saved to this computer.");
 
         _links.Children.Clear();
         AddLink("Conditions of use.", _manifest.LicenceUrl);

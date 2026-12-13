@@ -671,9 +671,9 @@ public sealed class MedievalHandsWindow : FeatureWindow
 
         var state = !held
             ? "Not downloaded."
-            : holding!.HasImages
+            : SystemWords.Say(holding!.HasImages
                 ? "Transcriptions and photographs are on this computer."
-                : "Transcriptions are on this computer; photographs are not.";
+                : "Transcriptions are on this computer; photographs are not.");
 
         // Said here rather than left to a greyed-out button, because only
         // about a third of these manuscripts can be shown as pages and a
@@ -844,7 +844,7 @@ public sealed class MedievalHandsWindow : FeatureWindow
                 }
                 catch (Exception)
                 {
-                    return (null, "The photograph is not an image this computer can read.");
+                    return (null, SystemWords.Say("The photograph is not an image this computer can read."));
                 }
             }, token);
         }

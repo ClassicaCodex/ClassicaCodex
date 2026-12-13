@@ -108,6 +108,9 @@ public class DeviceTests
     [InlineData("Show in Finder", "Show in Files")]
     [InlineData("Saved. The keys are in your login keychain, under “Classica Codex” in Keychain Access.", "Saved. The keys are in this iPad's keychain.")]
     [InlineData("Follow macOS", "Follow System")]
+    [InlineData("Transcriptions are on this computer; photographs are not.", "Transcriptions are on this iPad; photographs are not.")]
+    [InlineData("Transcriptions and photographs are on this computer.", "Transcriptions and photographs are on this iPad.")]
+    [InlineData("No speech voice found on this computer.", "No speech voice found on this iPad.")]
     [InlineData("usually about 9 gigabytes, and two to three hours on a decent connection with everything selected - mostly unattended, and the Greek word-form data is about an hour of that on its own.",
         "usually about 9 gigabytes, and about half an hour for the main Greek and Latin collections on a good connection. Keep Classica Codex on screen while a step runs: iPadOS pauses an app that is switched away from, and the step would then have to start again.")]
     public void An_iPad_says_what_is_true_of_an_iPad(string mac, string device) =>
@@ -161,7 +164,7 @@ public class DeviceTests
     {
         "Ctrl+", "Alt+", "Option-", "⌘", "⇧", "⌥", "File >", "Go >", "menu bar", "Tools menu", "Go menu", "View menu",
         "Help menu", "Instruments menu", "Hover", "hover", "Control-click", " click", "Click ", "clicking", "It works offline",
-        "Finder", "file manager", "Time Machine", "View >", "Research menu", "Font Book", "your computer", "your desktop", "your Mac",
+        "Finder", "file manager", "Time Machine", "View >", "Research menu", "Font Book", "your computer", "this computer", "your desktop", "your Mac",
         "Windows", "macOS", "either machine", "touch and holding", "touch and hold menu", "Zotero's local", "iOS ", "The README", "Advanced Setup", "Guided Setup", "this machine", "another machine",
         "%DATABASE%", "%DOWNLOADS%", "%PREFERENCES%", "%ERRORS_LOG%", "%SKIPPED_LOG%", "/var/", "~/",
     };

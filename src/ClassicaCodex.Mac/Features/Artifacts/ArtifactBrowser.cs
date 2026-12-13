@@ -9,6 +9,7 @@ using Avalonia.Media.Imaging;
 using ClassicaCodex.Core.Models;
 using ClassicaCodex.Data.Repositories;
 using ClassicaCodex.Mac.Common;
+using ClassicaCodex.Mac.Platform;
 
 namespace ClassicaCodex.Mac.Features.Artifacts;
 
@@ -205,7 +206,7 @@ public sealed class ArtifactBrowser : UserControl
         _prevButton.Margin = new Thickness(0, 0, 4, 0);
         _nextButton.Margin = new Thickness(4, 0, 0, 0);
 
-        _conditions = new TextBlock { Text = ConditionsText, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Opacity = 0.85 };
+        _conditions = new TextBlock { Text = SystemWords.Say(ConditionsText), Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Opacity = 0.85 };
 
         _details = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto,Auto,Auto,Auto,Auto") };
         Place(_details, _categoryFilter, 0);

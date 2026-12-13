@@ -132,7 +132,8 @@ internal static partial class SystemWords
         ("The keychain refused to store a key - check Keychain Access and try again.",
             "The keychain refused to store a key. Try again."),
         ("and two to three hours on a decent connection with everything selected - mostly unattended, and the Greek word-form data is about an hour of that on its own.",
-            "and about half an hour for the main Greek and Latin collections on a good connection. Keep Classica Codex on screen while a step runs: iPadOS pauses an app that is switched away from, and the step would then have to start again.")
+            "and about half an hour for the main Greek and Latin collections on a good connection. Keep Classica Codex on screen while a step runs: iPadOS pauses an app that is switched away from, and the step would then have to start again."),
+        ("this computer", "this iPad")
     };
 
     private static readonly (string Mouse, string Finger)[] TouchPhrases =

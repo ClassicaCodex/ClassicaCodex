@@ -333,7 +333,7 @@ public sealed class TranslatePassageWindow : FeatureWindow
             _voices.IsEnabled = false;
             _readAloud.IsEnabled = false;
             Warn(_listenStatus, true);
-            _listenStatus.Text = "No speech voice found on this computer.";
+            _listenStatus.Text = SystemWords.Say("No speech voice found on this computer.");
             return;
         }
 
