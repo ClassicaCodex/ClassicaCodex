@@ -152,7 +152,7 @@ public static class SetupDataSourceCatalog
         /// <summary>1 Enoch, the Testament of Solomon, Jubilees and the other books outside the Bible.</summary>
         public const string Pseudepigrapha = PseudepigraphaIngestService.CollectionKey;
 
-        /// <summary>Talmud tractates, Pirkei de-Rabbi Eliezer and tracts of Otzar Midrashim.</summary>
+        /// <summary>The Mishnah, the Tosefta, both Talmuds, the Targumim and some midrash.</summary>
         public const string Rabbinic = RabbinicIngestService.CollectionKey;
 
         /// <summary>The Quran in Arabic, Uthmani and simple, with Pickthall's English.</summary>
@@ -202,7 +202,7 @@ public static class SetupDataSourceCatalog
         CollectionKeys.HebrewBible => "Hebrew Bible (Leningrad Codex)",
         CollectionKeys.EarlyEnglishSpirits => "Early English Books: devils, spirits and angels (EEBO-TCP)",
         CollectionKeys.Pseudepigrapha => "Pseudepigrapha: Enoch, Solomon, Jubilees",
-        CollectionKeys.Rabbinic => "Rabbinic texts: Talmud and midrash",
+        CollectionKeys.Rabbinic => "Rabbinic texts: Mishnah, Talmud, Targum and midrash",
         CollectionKeys.Quran => "The Quran (Arabic, with Pickthall's English)",
         CollectionKeys.Aquinas => "Aquinas, Summa Theologiae, First Part (English)",
         CollectionKeys.Dionysius => "Pseudo-Dionysius the Areopagite (Parker's English)",
@@ -978,61 +978,9 @@ public static class SetupDataSourceCatalog
                     await editionRepo.CountByCollectionAsync(CollectionKeys.Geste) > 0
             },
 
-            new SetupDataSource
-            {
-                Title = "Medieval French Texts (BFM)",
-                RepoUrl = BfmCatalogue.HomeUrl,
-                DisplayNote = $"{BfmCatalogue.Count} texts, {BfmCatalogue.TotalBytes / 1048576.0:F0} MB over " +
-                              "many small downloads",
-                DefaultDestination = Path.Combine(dataRoot, "bfm"),
-                FetchMode = SetupFetchMode.SelfManaged,
-
-                Links =
-                {
-                    new SetupLink
-                    {
-                        Text = "About the Base de Français Médiéval",
-                        Url = BfmCatalogue.HomeUrl
-                    }
-                },
-
-                PlainLanguageDescription =
-                    "French as it was written between the ninth century and the fifteenth - the Chanson "
-                    + "de Roland, all four of Chrétien de Troyes's romances, Aucassin et Nicolette, the "
-                    + "Queste del saint Graal, the Roman de Renart, Marie de France, Rutebeuf, Villon, "
-                    + "and 281 fabliaux. 500 texts from the Base de Français Médiéval at the ENS de "
-                    + "Lyon, about 220 MB, fetched one text at a time because that is how they are "
-                    + "published. "
-                    + "Most of them arrive twice: once letter for letter as the scribe wrote it, "
-                    + "abbreviations unexpanded and words run together where the manuscript runs them "
-                    + "together, and once in the reading a modern editor prints. The edition dropdown "
-                    + "switches between them. "
-                    + "Verse is cited by line and prose by section. Twenty-three of the texts carry "
-                    + "their own word-by-word annotation, so Word Study answers on those with no "
-                    + "further download. "
-                    + "Six texts are marked by the corpus as not redistributable and are skipped; the "
-                    + "step says how many when it finishes. The licences differ by text - most are "
-                    + "Licence Ouverte, the fabliaux and a few others are non-commercial share-alike - "
-                    + "and the README lists which.",
-
-                RunIngest = async (root, progress, ct) =>
-                {
-                    var service = new BfmIngestService();
-                    var outcome = await service.IngestAsync(root, progress, ct);
-
-                    if (service.TextsInstalled > 0)
-                    {
-                        await editionRepo.StampCollectionAsync(root, CollectionKeys.Bfm, ct);
-                    }
-
-                    return outcome;
-                },
-
-                CheckComplete = async () =>
-                    await editionRepo.IsCollectionCompleteAsync(CollectionKeys.Bfm),
-                CheckHasSomeContent = async () =>
-                    await editionRepo.CountByCollectionAsync(CollectionKeys.Bfm) > 0
-            },
+            // Medieval French Texts (BFM) stood here, between Geste and Dante.
+            // It is withheld rather than removed - see BuildWithheld - and
+            // bringing it back is moving that entry back to this spot.
 
             new SetupDataSource
             {
@@ -1443,9 +1391,9 @@ public static class SetupDataSourceCatalog
 
             new SetupDataSource
             {
-                Title = "Rabbinic texts: Talmud and midrash on angels and demons",
+                Title = "Rabbinic texts: Mishnah, Talmud, Targum and midrash",
                 RepoUrl = "https://www.sefaria.org",
-                DisplayNote = "about 20 MB in 33 downloads",
+                DisplayNote = "about 140 MB in about 630 downloads",
                 DefaultDestination = Path.Combine(dataRoot, "rabbinic"),
                 FetchMode = SetupFetchMode.SelfManaged,
 
@@ -1455,20 +1403,23 @@ public static class SetupDataSourceCatalog
                 },
 
                 PlainLanguageDescription =
-                    "Five tractates of the Babylonian Talmud - Berakhot, Shabbat, Pesachim, Hagigah and "
-                    + "Gittin, the ones the demons are in - with Pirkei de-Rabbi Eliezer and eight tracts of "
-                    + "Eisenstein's Otzar Midrashim: the Alphabet of Ben Sira, where Lilith is, Hekhalot, the "
-                    + "Metatron texts, the Book of Raziel, Eden and Gehinnom, and the midrashim on King "
-                    + "Solomon. "
-                    + "The Talmud is the Vilna text as transcribed on Hebrew Wikisource (CC BY-SA), cited by "
-                    + "folio, side and segment (Berakhot 6a.10), with Lazarus Goldschmidt's German "
-                    + "translation of 1929 beside every tractate, A. Cohen's English of Berakhot (1921) and "
-                    + "Sefaria's community English of Hagigah. There is no free English of Shabbat, Pesachim "
-                    + "or Gittin to give you: the complete modern English is non-commercial, and is left "
-                    + "out for that reason. Pirkei de-Rabbi Eliezer comes in Hebrew and in Friedlander's "
-                    + "English of 1916; the Otzar tracts in Hebrew, and in English where Sefaria's "
-                    + "community translation has reached them. Everything is fetched from Sefaria, and each "
-                    + "file's licence is checked as it is read.",
+                    "The core of rabbinic literature. The Mishnah, all 63 tractates, in the printed Hebrew and for 61 of them "
+                    + "Codex Kaufmann, with Joshua Kulp's English and Lazarus Goldschmidt's German. The Tosefta, in "
+                    + "the Vilna text and, for 33 tractates, Lieberman's edition of Codex Vienna, with Sefaria's "
+                    + "community English where it reaches at least half a tractate. The Jerusalem Talmud, all 39 "
+                    + "tractates, in Heinrich Guggenheimer's edition and English. All 37 tractates of the "
+                    + "Babylonian Talmud, the Vilna text as transcribed on Hebrew Wikisource, cited by folio, side "
+                    + "and segment (Berakhot 6a.10), with Goldschmidt's German of 1929. The 15 minor tractates, 14 "
+                    + "of them in A. Cohen's English. The Targumim: Onkelos, Jonathan on the Prophets, Pseudo-Jonathan, the "
+                    + "Jerusalem Targum and the Targumim to the Writings. With them, the texts the demons are in: "
+                    + "Pirkei de-Rabbi Eliezer and eight tracts of Eisenstein's Otzar Midrashim, among them the "
+                    + "Alphabet of Ben Sira, where Lilith is, and Hekhalot. "
+                    + "Only five tractates of the Babylonian Talmud have a free English to give you: the complete "
+                    + "modern English is non-commercial, and is left out for that reason. Midrash Rabbah and the "
+                    + "Zohar are not here yet, because Sefaria gives no licence for most of their Hebrew and "
+                    + "Aramaic. Everything is fetched from Sefaria, and each file's licence is checked as it is "
+                    + "read. A library that installed the smaller version of this step can run it again to add "
+                    + "the rest.",
 
                 RunIngest = async (root, progress, ct) =>
                 {
@@ -1482,7 +1433,9 @@ public static class SetupDataSourceCatalog
                 },
 
                 CheckComplete = async () =>
-                    await editionRepo.IsCollectionCompleteAsync(CollectionKeys.Rabbinic),
+                    await editionRepo.IsCollectionCompleteAsync(CollectionKeys.Rabbinic)
+                    && await editionRepo.CountByCollectionAsync(CollectionKeys.Rabbinic)
+                    >= RabbinicIngestService.EditionsWhenComplete,
                 CheckHasSomeContent = async () =>
                     await editionRepo.CountByCollectionAsync(CollectionKeys.Rabbinic) > 0
             },
@@ -1742,9 +1695,9 @@ public static class SetupDataSourceCatalog
             // is already here.
             new SetupDataSource
             {
-                Title = "Classica Codex AI translations of passages with no published English",
+                Title = "Classica Codex AI translations of texts with no published English",
                 RepoUrl = AiTranslationsIngestService.RepositoryUrl,
-                DisplayNote = "about 8 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
+                DisplayNote = "about 32 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
                 DefaultDestination = aiTranslationsDestination,
 
                 // The translations are JSON, and a clone writes out only XML
@@ -1767,16 +1720,19 @@ public static class SetupDataSourceCatalog
                 },
 
                 PlainLanguageDescription =
-                    "English for passages that have none published: about 15,900 lines from 446 works in twelve "
-                    + "languages - Greek and Latin, Old Norse, Middle High German, Egyptian, Old French, Dante's "
-                    + "Italian, Hebrew and Aramaic - the passages that the Atlas of Ancient Myth, Magic in the "
-                    + "Ancient Texts and a study of demons and angels cite. Each is filed beside the text it "
-                    + "translates, line for line, as another translation of that work. "
-                    + "These are AI translations. Claude made them from the original, a second AI, Codex, checked "
-                    + "them against it, and the objections that held up were corrected; no specialist has "
-                    + "reviewed them. The reader labels every one \"Claude (AI-generated)\", and since only the "
-                    + "cited passages were translated, most cover part of a work and the edition list says how "
-                    + "much. "
+                    "English for texts that have none published, in two parts. 314 whole Latin and Greek works, "
+                    + "about 10.7 million words of English, for which we could find no complete English "
+                    + "translation by a person - from Perseus, First1KGreek, CSEL and the Patrologia Latina. "
+                    + "And about 15,800 lines from 440 more works in twelve languages - Greek and Latin, Old Norse, "
+                    + "Middle High German, Egyptian, Old French, Dante's Italian, Hebrew and Aramaic - the passages "
+                    + "that the Atlas of Ancient Myth, Magic in the Ancient Texts and a study of demons and angels "
+                    + "cite. Each is filed beside the text it translates, line for line, as another translation "
+                    + "of that work. "
+                    + "These are AI translations. Claude made them from the original and a second AI, Codex, "
+                    + "checked them against it: every cited passage, but only samples of the whole works, about "
+                    + "4% of their words. The objections that held up were corrected; no specialist has reviewed "
+                    + "them. The reader labels every one \"Claude (AI-generated)\". A cited-passage translation "
+                    + "covers part of its work, and the edition list says how much. "
                     + "Install the collections they translate first: a translation whose text is not in your "
                     + "library is skipped and noted, and running this step again after adding a collection "
                     + "picks it up. Each translation carries its source's licence, CC BY-SA 4.0 or CC BY 4.0, "
@@ -1816,6 +1772,14 @@ public static class SetupDataSourceCatalog
                     var service = new LexiconIngestService();
                     var wrapped = new Progress<LexiconIngestProgress>(p =>
                         progress.Report($"{p.CurrentFile} ({p.FilesProcessed}/{p.TotalFiles} files, {p.EntriesLoaded:N0} entries)"));
+
+                    // A second run replaces the two dictionaries rather than
+                    // adding a copy of every entry beside the first. Running it
+                    // again is how a library gets the dictionaries' citations,
+                    // which entries loaded by 3.18 and earlier were read without.
+                    progress.Report("Clearing the dictionaries loaded before...");
+                    await definitionRepo.ClearBySourceAsync("LSJ", ct);
+                    await definitionRepo.ClearBySourceAsync("Lewis & Short", ct);
 
                     progress.Report("Ingesting Greek (LSJ)...");
                     await service.IngestAsync(Path.Combine(root, "CTS_XML_TEI", "perseus", "pdllex", "grc"), "grc", "LSJ", wrapped, ct);
@@ -2086,6 +2050,92 @@ public static class SetupDataSourceCatalog
                     (await catmusRepo.GetIngestedShardsAsync()).Count >= CatmusCatalogue.Shards.Count,
                 CheckHasSomeContent = async () => await catmusRepo.HasDataAsync()
             }
+        };
+    }
+
+    /// <summary>
+    /// Steps that are kept, compiled and tested but not offered. Neither setup
+    /// window lists them, because both present <see cref="Build"/> and only
+    /// that, so going through every step does not fetch them and their absence
+    /// leaves no step unfinished. Nothing in the application calls this; it is
+    /// here so that a step taken out of Setup stays in working order until it
+    /// comes back, rather than rotting in a commit nobody reads.
+    ///
+    /// Medieval French Texts (BFM) was taken out on 2026-11-26 because it took
+    /// far too long to download. The corpus is published as 500 separate
+    /// deposits, each with its own DOI, so the step makes 500 requests one
+    /// after another, and that is the whole of its time. It waits for another
+    /// way of providing the texts. Its importer, BfmIngestService, and the
+    /// embedded catalogue it reads are unchanged.
+    ///
+    /// A library that already installed it keeps every text and keeps working:
+    /// nothing removes editions by collection; the editions are still stamped
+    /// with <see cref="CollectionKeys.Bfm"/>, which <see cref="DescribeCollection"/>
+    /// still names; and the collection lists in search, the library sidebar and
+    /// the default-collection setting are built from the collections a library
+    /// holds rather than from this catalogue, so they list it as before.
+    /// </summary>
+    public static List<SetupDataSource> BuildWithheld(EditionRepository editionRepo)
+    {
+        var dataRoot = DataRoot;
+
+        return new List<SetupDataSource>
+        {
+            new SetupDataSource
+            {
+                Title = "Medieval French Texts (BFM)",
+                RepoUrl = BfmCatalogue.HomeUrl,
+                DisplayNote = $"{BfmCatalogue.Count} texts, {BfmCatalogue.TotalBytes / 1048576.0:F0} MB over " +
+                              "many small downloads",
+                DefaultDestination = Path.Combine(dataRoot, "bfm"),
+                FetchMode = SetupFetchMode.SelfManaged,
+
+                Links =
+                {
+                    new SetupLink
+                    {
+                        Text = "About the Base de Français Médiéval",
+                        Url = BfmCatalogue.HomeUrl
+                    }
+                },
+
+                PlainLanguageDescription =
+                    "French as it was written between the ninth century and the fifteenth - the Chanson "
+                    + "de Roland, all four of Chrétien de Troyes's romances, Aucassin et Nicolette, the "
+                    + "Queste del saint Graal, the Roman de Renart, Marie de France, Rutebeuf, Villon, "
+                    + "and 281 fabliaux. 500 texts from the Base de Français Médiéval at the ENS de "
+                    + "Lyon, about 220 MB, fetched one text at a time because that is how they are "
+                    + "published. "
+                    + "Most of them arrive twice: once letter for letter as the scribe wrote it, "
+                    + "abbreviations unexpanded and words run together where the manuscript runs them "
+                    + "together, and once in the reading a modern editor prints. The edition dropdown "
+                    + "switches between them. "
+                    + "Verse is cited by line and prose by section. Twenty-three of the texts carry "
+                    + "their own word-by-word annotation, so Word Study answers on those with no "
+                    + "further download. "
+                    + "Six texts are marked by the corpus as not redistributable and are skipped; the "
+                    + "step says how many when it finishes. The licences differ by text - most are "
+                    + "Licence Ouverte, the fabliaux and a few others are non-commercial share-alike - "
+                    + "and the README lists which.",
+
+                RunIngest = async (root, progress, ct) =>
+                {
+                    var service = new BfmIngestService();
+                    var outcome = await service.IngestAsync(root, progress, ct);
+
+                    if (service.TextsInstalled > 0)
+                    {
+                        await editionRepo.StampCollectionAsync(root, CollectionKeys.Bfm, ct);
+                    }
+
+                    return outcome;
+                },
+
+                CheckComplete = async () =>
+                    await editionRepo.IsCollectionCompleteAsync(CollectionKeys.Bfm),
+                CheckHasSomeContent = async () =>
+                    await editionRepo.CountByCollectionAsync(CollectionKeys.Bfm) > 0
+            },
         };
     }
 }

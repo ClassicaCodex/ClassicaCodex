@@ -232,7 +232,7 @@ Create Translation (right-click a work in the library tree)
 
    A part-finished translation is a normal thing to have, so the edition dropdown says so: an AI translation that doesn't yet cover its whole source reads "INCOMPLETE: 412 of 965 lines translated". Reopen Create Translation on that work to carry on. The note only appears on AI translations - a published translation divides the text differently from the original by choice, and counting its lines against the original's would say nothing useful.
 
-   Many passages with no published English already have an AI translation, made in advance and checked by a second AI, to install rather than make: see Classica Codex AI translations.
+   Many works and passages with no published English already have an AI translation, made in advance and checked by a second AI, to install rather than make: see Classica Codex AI translations.
 
 Find Cross-Language Echo (right-click a line)
    Find Echoes, described under Analysis tools, works by shared rare words - which by definition can't connect a Greek original to an English translation of something else. This fills exactly that gap: a shared image or idea across languages, where the wording has nothing in common.
@@ -587,7 +587,7 @@ One file, several works
 """),
 
         ("Medieval French", """
-Five hundred texts of French as it was written between the ninth century and the fifteenth, from the Base de Français Médiéval at the ENS de Lyon. The *Chanson de Roland*, all four of Chrétien de Troyes's romances, *Aucassin et Nicolette*, the *Queste del saint Graal*, the *Roman de Renart*, Marie de France, Rutebeuf, Villon, and 281 fabliaux. Install it from the setup wizard; it is about 220 MB and arrives one text at a time, because that is how the corpus is published.
+Five hundred texts of French as it was written between the ninth century and the fifteenth, from the Base de Français Médiéval at the ENS de Lyon. The *Chanson de Roland*, all four of Chrétien de Troyes's romances, *Aucassin et Nicolette*, the *Queste del saint Graal*, the *Roman de Renart*, Marie de France, Rutebeuf, Villon, and 281 fabliaux. The setup wizard no longer offers it. The corpus is published one text at a time, and 500 separate downloads took far too long, so the step is withheld until there is a better way to provide the texts. A library that installed them before keeps every one, and what follows still describes them.
 
 Two readings
    Most of these texts arrive twice, and the edition dropdown switches between them.
@@ -749,20 +749,26 @@ Terms
    The English translations are in the public domain. The Greek texts are the Online Critical Pseudepigrapha's encodings of public-domain editions, under CC BY 4.0; its other texts, which rest on modern editions, and its recent English versions are not installed.
 """),
 
-        ("Rabbinic texts: Talmud and midrash", """
-The rabbinic texts in which the demons and angels of the Hebrew Bible's readers live. Install it from the setup wizard; it is about 20 MB.
+        ("Rabbinic texts: Mishnah, Talmud, Targum and midrash", """
+The core of rabbinic literature, with the texts in which the demons and angels of the Hebrew Bible's readers live. Install it from the setup wizard; it is about 140 MB. A library that installed the smaller version of this step shows it as unfinished, and running it again adds the rest.
 
 What is in it
-   Five tractates of the Babylonian Talmud — Berakhot, Shabbat, Pesachim, Hagigah and Gittin, which hold most of its demon lore: Lilith, Agrat bat Mahlat, Ashmedai and Solomon, the demons who are like angels in three ways and like men in three. Pirkei de-Rabbi Eliezer, with the fall of Samael. And eight tracts of Eisenstein's Otzar Midrashim (1915): the Alphabet of Ben Sira, where the story of Lilith and the three healing angels is told; Hekhalot; the Metatron texts; the Book of Raziel; Eden and Gehinnom; and the midrashim on King Solomon.
+   The Mishnah, all 63 tractates. The Tosefta, 61 tractates. The Babylonian Talmud, all 37. The Jerusalem Talmud, all 39. The 15 minor tractates, Avot de-Rabbi Natan among them. The Targumim: Onkelos, Jonathan on the Prophets, Pseudo-Jonathan, the Jerusalem Targum, and the Targumim to the Writings. Pirkei de-Rabbi Eliezer, and eight tracts of Eisenstein's Otzar Midrashim: the Alphabet of Ben Sira, where Lilith is, Hekhalot, the Metatron texts, the Book of Raziel, Eden and Gehinnom, and the midrashim on King Solomon.
 
 Citations
-   The Talmud by folio, side and segment, as it is cited: Berakhot 6a.10. The midrashim by chapter and paragraph, and the Otzar tracts by part and paragraph.
+   The Babylonian Talmud by folio, side and segment, as it is cited: Berakhot 6a.10. The Mishnah by chapter and mishnah, 1.1. The Tosefta by chapter and halakhah. The Jerusalem Talmud by chapter, halakhah and segment, 1.1.1, which is Sefaria's division and not the Venice folio. The Targumim by chapter and verse, as in the Bible. The midrashim by chapter and paragraph, and the Otzar tracts by part and paragraph.
+
+Two Hebrew editions
+   The Mishnah comes in the printed text and, for 61 tractates, in Codex Kaufmann, and the Tosefta in the Vilna text and, for 33 tractates, Lieberman's edition of Codex Vienna. Choose between them in the edition dropdown. The Tosefta's English follows the Vilna numbering, which Lieberman's does not always share, so read it beside the Vilna text.
 
 Translations
-   Lazarus Goldschmidt's German translation of 1929 is beside every tractate. A. Cohen's English of Berakhot (1921) and Sefaria's community English of Hagigah are there too. There is no free English of Shabbat, Pesachim or Gittin: the complete modern English is non-commercial, and this library installs nothing under a non-commercial licence that it can avoid. Pirkei de-Rabbi Eliezer has Friedlander's English of 1916; the Otzar tracts have Sefaria's community English where it has reached them.
+   The Mishnah in Joshua Kulp's English and, for 61 tractates, Lazarus Goldschmidt's German of 1929. The Jerusalem Talmud in Heinrich Guggenheimer's English, with his notes left out. The minor tractates in A. Cohen's English, all but the second recension of Avot de-Rabbi Natan. Goldschmidt's German is beside every tractate of the Babylonian Talmud, but English only beside Berakhot, Hagigah, Sukkah, Megillah and Makkot: the complete modern English is non-commercial, and is left out for that reason. Sefaria's community English of the Tosefta is included for the 32 tractates where it reaches at least half the text. The Targumim have English only where a free one exists: Etheridge on Pseudo-Jonathan and the Jerusalem Targum, Pauli on Isaiah, Ginsburg on Ecclesiastes, and Sefaria's community English on Ezekiel and Jonah.
+
+What is not here
+   The great midrashim. Midrash Rabbah, Sifra, the Mekhilta and the Zohar have open English, but Sefaria gives no licence for most of their Hebrew and Aramaic, so they wait until that is settled. Word Study has no dictionary for rabbinic Hebrew or Aramaic; search finds these texts by the form of the word.
 
 Terms
-   The Talmud text is the Vilna edition as transcribed on Hebrew Wikisource, CC BY-SA. Everything else is in the public domain or CC0. Each file's licence is checked as it is read, and a version Sefaria has relicensed is skipped and reported rather than installed.
+   The Babylonian Talmud is the Vilna edition as transcribed on Hebrew Wikisource, CC BY-SA. Guggenheimer's Jerusalem Talmud, Kulp's Mishnah, Lieberman's Tosefta and Cohen's minor tractates are CC BY. Everything else is in the public domain or CC0. Each file's licence is checked as it is read, and a version Sefaria has relicensed is skipped and reported rather than installed.
 """),
 
         ("The Quran", """
@@ -874,25 +880,27 @@ Terms
 """),
 
         ("Classica Codex AI translations", """
-English for passages that have no published English: about 15,900 lines from 446 works in twelve languages, made by AI and labelled as such. Install it from the setup wizard after the collections it translates; it is about 8 MB.
+English for texts that have no published English, made by AI and labelled as such: 314 whole Latin and Greek works, about 10.7 million words of English, and about 15,800 lines of cited passages from 440 more works in twelve languages. Install it from the setup wizard after the collections it translates; it is about 32 MB.
 
 What is in it
-   The passages that the Atlas of Ancient Myth, Magic in the Ancient Texts and a study of demons and angels quote or cite, and that had no English in the library: Greek and Latin from Perseus, First1KGreek, CSEL and the Patrologia Latina; the sagas and Eddic poems of Menota; the Middle High German of ReM; the chansons de geste; the Pyramid Texts and the TLA's Egyptian texts; Dante; the curse tablets and magical papyri; and some of the rabbinic texts and pseudepigrapha. Only the cited passages are translated, so a translation usually covers part of a work.
+   The whole works are 314 Latin and Greek works from Perseus, First1KGreek, CSEL and the Patrologia Latina for which we could find no complete English translation by a person, each translated from its first line to its last. Among them are Galen's treatises on drugs and his commentaries on Hippocrates, the Greek commentaries on Aristotle, Philodemus's On Music, Hilary's homilies on the Psalms, the Mozarabic Missal and Cassiodorus's Tripartite History. A search is not proof, and some of them may yet turn out to have English.
+   The cited passages are those that the Atlas of Ancient Myth, Magic in the Ancient Texts and a study of demons and angels quote or cite, and that had no English in the library: Greek and Latin from Perseus, First1KGreek, CSEL and the Patrologia Latina; the sagas and Eddic poems of Menota; the Middle High German of ReM; the chansons de geste; the Pyramid Texts and the TLA's Egyptian texts; Dante; the curse tablets and magical papyri; and some of the rabbinic texts and pseudepigrapha. Only the cited passages are translated, so each of these covers part of a work.
 
 How they were made
-   Claude (Anthropic) translated each passage from the original as the library holds it, a line of English for each line of the original, without consulting a published translation. A second AI, Codex (OpenAI), checked every passage against the original; the objections that held up were corrected, and readings that could go either way went into the translators' notes. No specialist has reviewed any of it. Read them as working versions, not as authoritative translations.
+   Claude (Anthropic) translated from the original as the library holds it, a line of English for each line of the original, without consulting a published translation. A whole work was translated about 1,200 words at a time, with the lines translated just before and a glossary of the work so far.
+   A second AI, Codex (OpenAI), checked them against the original. It read every cited passage, but only samples of the whole works, about 4% of their words. In those samples it found about one major error in every 6,200 words of original. Those were corrected, but the rest of the whole works was not read and will hold errors at about that rate. Throughout, the objections that held up were corrected, and readings that could go either way went into the translators' notes. No specialist has reviewed any of it. Read them as working versions, not as authoritative translations.
 
 How they are labelled
-   Each is a translation of its work like any other, beside the original line for line under the same references, and in the edition dropdown as "trans. Claude (AI-generated)". Its Work Details say "An AI-generated translation. No specialist has reviewed it.", and exported passages carry the label with them. Because only some passages are translated, the dropdown marks most of them INCOMPLETE with how many lines they have. That is by design, not a download that stopped.
+   Each is a translation of its work like any other, beside the original line for line under the same references, and in the edition dropdown as "trans. Claude (AI-generated)". Its Work Details say "An AI-generated translation. No specialist has reviewed it.", and a whole work's add that it was checked by a second AI only in samples. Exported passages carry the label with them. A cited-passage translation covers only some of its work, so the dropdown marks most of those INCOMPLETE with how many lines they have. That is by design, not a download that stopped.
 
 How they differ from Create Translation
-   Create Translation asks Gemini for a translation of a work you choose, with your own key, and keeps it in your library alone, checked by nobody. These were made in advance, checked passage by passage by a second AI with every objection and decision recorded, and are the same for everyone who installs them. They are shared in a public repository, so a correction made there reaches every library: run this step again and it brings in corrections and new passages, changing only the lines that changed.
+   Create Translation asks Gemini for a translation of a work you choose, with your own key, and keeps it in your library alone, checked by nobody. These were made in advance, checked by a second AI with every objection and decision recorded, and are the same for everyone who installs them. They are shared in a public repository, so a correction made there reaches every library: run this step again and it brings in corrections and new translations, changing only the lines that changed.
 
 The texts come first
    A translation is filed beside its original, so it arrives only if that text is already in your library. One whose text is not there is skipped and noted in the setup log, and the step shows as unfinished; install that collection and run this step again.
 
 Terms
-   Each translation carries its source's licence, and the credit that licence asks for is in its Work Details. Most are CC BY-SA 4.0; those made from the magical papyri, the Online Critical Pseudepigrapha and the Otzar Midrashim are CC BY 4.0. The repository, with the translators' briefs, the review of every passage and the notes on doubtful readings, is github.com/ClassicaCodex/ai-translations.
+   Each translation carries its source's licence, and the credit that licence asks for is in its Work Details. Most are CC BY-SA 4.0; those made from the magical papyri, the Online Critical Pseudepigrapha and the Otzar Midrashim are CC BY 4.0. The repository, with the translators' briefs, every review and the decisions on it, and the notes on doubtful readings, is github.com/ClassicaCodex/ai-translations.
 """),
 
         ("Medieval Hands", """

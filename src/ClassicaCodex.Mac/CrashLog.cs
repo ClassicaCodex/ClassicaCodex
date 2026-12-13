@@ -46,7 +46,14 @@ public static class CrashLog
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
-            if (e.ExceptionObject is Exception ex) Write(ex, "running (unhandled)");
+            if (e.ExceptionObject is not Exception ex) return;
+
+            Write(ex, "running (unhandled)");
+
+            // A background thread failing outside the UI thread ends the
+            // process whatever is done here. The classic Windows app says so
+            // before it goes, rather than vanishing; this one does too.
+            if (e.IsTerminating && OperatingSystem.IsWindows()) SayClosingOnWindows(ex);
         };
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
@@ -91,6 +98,38 @@ public static class CrashLog
             _reporting = false;
         }
     }
+
+    /// <summary>
+    /// The classic Windows app's last word when a background thread fails and
+    /// the runtime is about to end the process. Shown by Windows itself, on
+    /// the failing thread, because by now the UI thread may be the thing that
+    /// is stuck, and an Avalonia window waits on it.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static void SayClosingOnWindows(Exception ex)
+    {
+        try
+        {
+            var inner = ex;
+            while (inner.InnerException != null) inner = inner.InnerException;
+
+            var message = "Classica Codex hit an error it can't recover from and has to close.\n\n"
+                + inner.Message + "\n\n"
+                + "Details were written to:\n" + LogFile + "\n\n"
+                + "If this keeps happening, please report it with that file attached at " + ProjectLinks.Issues;
+
+            MessageBoxW(IntPtr.Zero, message, "Classica Codex - closing", MbOk | MbIconError | MbSetForeground | MbTopMost);
+        }
+        catch (Exception)
+        {
+            // The log is already written; there is nothing sensible left to try.
+        }
+    }
+
+    private const uint MbOk = 0x0, MbIconError = 0x10, MbSetForeground = 0x10000, MbTopMost = 0x40000;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
 
     /// <summary>
     /// Said in full on Windows, where the log is the one the Windows app
