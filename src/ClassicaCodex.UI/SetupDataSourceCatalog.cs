@@ -1756,7 +1756,13 @@ public static class SetupDataSourceCatalog
                 CheckComplete = async () =>
                     (await new AiTranslationsIngestService().SurveyAsync(aiTranslationsDestination)).IsComplete,
                 CheckHasSomeContent = async () =>
-                    (await new AiTranslationsIngestService().SurveyAsync(aiTranslationsDestination)).Installed > 0
+                    (await new AiTranslationsIngestService().SurveyAsync(aiTranslationsDestination)).Installed > 0,
+
+                // Not "the last run didn't finish": a run that finished reads as
+                // partly loaded too once a later step installs texts these
+                // translate, and that is the more common way to get here.
+                PartialStatus = "Partly loaded - some translations of texts in your library aren't installed yet, "
+                    + "because the last run stopped early or those texts were added after it. Run it again to add them."
             },
 
             new SetupDataSource

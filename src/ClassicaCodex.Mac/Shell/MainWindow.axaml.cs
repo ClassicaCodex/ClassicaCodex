@@ -6,6 +6,7 @@ using Avalonia.Styling;
 using ClassicaCodex.Core.Models;
 using ClassicaCodex.Data;
 using ClassicaCodex.Mac.Common;
+using ClassicaCodex.Mac.Features.Setup;
 using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.UI;
 
@@ -204,7 +205,10 @@ public partial class MainWindow : Window, IReaderHost
     {
         var settings = MacSettings.Current;
         settings.WindowMaximized = WindowState == WindowState.Maximized;
-        if (WindowState == WindowState.Normal)
+
+        // Finite only: a page on an iPad fills the screen and has no width of
+        // its own (NaN), and JSON has no way to write NaN - the save failed.
+        if (WindowState == WindowState.Normal && double.IsFinite(Width) && double.IsFinite(Height))
         {
             settings.WindowWidth = Width;
             settings.WindowHeight = Height;
@@ -212,7 +216,22 @@ public partial class MainWindow : Window, IReaderHost
             settings.WindowY = Position.Y;
         }
 
-        if (settings.SidebarVisible) settings.SidebarWidth = Columns.ColumnDefinitions[0].ActualWidth;
+        SavePreferences();
+    }
+
+    /// <summary>
+    /// Records the layout and writes every setting to disk. A Mac does it as
+    /// the window closes. An iPad's main page never closes - iOS stops the
+    /// app in the background instead - so there it is called as the app goes
+    /// into the background, or the appearance and the sidebar were back to
+    /// their defaults at every launch.
+    /// </summary>
+    internal void SavePreferences()
+    {
+        var settings = MacSettings.Current;
+
+        if (settings.SidebarVisible && Columns.ColumnDefinitions[0].ActualWidth > 0)
+            settings.SidebarWidth = Columns.ColumnDefinitions[0].ActualWidth;
         if (_readerView.ColumnDefinitions[0].ActualWidth > 0)
         {
             var total = _readerView.ColumnDefinitions[0].ActualWidth + _readerView.ColumnDefinitions[2].ActualWidth;
@@ -322,6 +341,10 @@ public partial class MainWindow : Window, IReaderHost
         if (LaunchLibrary.Failed is { } failed)
         {
             LaunchLibrary.Clear();
+
+            // Not the Mac's way out, Open or Create, which an iPad hasn't got.
+            if (MacDataFolder.OnDevice) return await RecoverDeviceLibraryAsync(failed.Path, failed.Error);
+
             await Alert.Warn(this, "Couldn't open your library",
                 $"The library at:\n\n{failed.Path}\n\ncouldn't be opened:\n\n{failed.Error.Message}\n\n"
                 + "Open another library or create a new one to continue. The file itself has not been changed.");

@@ -40,10 +40,30 @@ internal static class LaunchLibrary
             return;
         }
 
+        await OpenAsync(remembered);
+    }
+
+    /// <summary>
+    /// The iPad's library: one file, at a place the app chose, so never on a
+    /// drive that isn't plugged in - not there is a first run. One that is
+    /// there and won't open is recorded and let go, as on the Mac. Left
+    /// configured, every tool and Setup itself ran into it, and an iPad has
+    /// no Open or New Library to get away from it.
+    /// </summary>
+    public static async Task OpenDeviceAsync(string library)
+    {
+        Missing = null;
+        Failed = null;
+
+        if (File.Exists(library)) await OpenAsync(library);
+    }
+
+    private static async Task OpenAsync(string path)
+    {
         try
         {
             // Not remembered again: it is the remembered one already.
-            DbConnectionFactory.Configure(remembered, remember: false);
+            DbConnectionFactory.Configure(path, remember: false);
 
             // The same migrations the Windows app runs, so a library copied
             // from the PC opens here as it is.
@@ -53,7 +73,7 @@ internal static class LaunchLibrary
         {
             CrashLog.Write(ex, "opening the library at launch");
             DbConnectionFactory.Forget();
-            Failed = (remembered, ex);
+            Failed = (path, ex);
         }
     }
 

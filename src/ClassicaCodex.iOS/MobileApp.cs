@@ -7,6 +7,7 @@ using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.Mac.Shell;
 using ClassicaCodex.UI;
 using Foundation;
+using UIKit;
 
 namespace ClassicaCodex.iOS;
 
@@ -17,6 +18,9 @@ namespace ClassicaCodex.iOS;
 /// </summary>
 public sealed class MobileApp : App
 {
+    /// <summary>Held so the observer lives as long as the app.</summary>
+    private static NSObject? _backgroundObserver;
+
     public override async void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is ISingleViewApplicationLifetime single)
@@ -40,21 +44,21 @@ public sealed class MobileApp : App
             var host = new PageHost();
             single.MainView = host;
 
-            var library = MacDataFolder.DeviceLibrary;
-            if (File.Exists(library))
-            {
-                try
-                {
-                    DbConnectionFactory.Configure(library, remember: false);
-                    await SchemaInitializer.EnsureSchemaAsync();
-                }
-                catch (Exception ex)
-                {
-                    CrashLog.Write(ex, "opening the library on iPad");
-                }
-            }
+            // A library that won't open is reported once the page is up, with
+            // a way past it. See MainWindow.RecoverDeviceLibraryAsync.
+            await LaunchLibrary.OpenDeviceAsync(MacDataFolder.DeviceLibrary);
+            KeepLibraryOutOfBackups();
 
-            new MainWindow().Show();
+            var main = new MainWindow();
+            main.Show();
+
+            // The page never closes, so its settings are written here, as the
+            // app leaves the screen: iOS may end it without another word.
+            _backgroundObserver = UIApplication.Notifications.ObserveDidEnterBackground((_, _) =>
+            {
+                main.SavePreferences();
+                KeepLibraryOutOfBackups();
+            });
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -63,8 +67,7 @@ public sealed class MobileApp : App
     /// <summary>
     /// Settles the folder before anything reads it, and keeps it out of iCloud
     /// backups, which would otherwise take everything in Documents. What is in
-    /// it can be fetched again. The library beside it is left alone, because
-    /// it holds the reader's bookmarks and notes.
+    /// it can be fetched again.
     ///
     /// The flag goes on the folder because that covers what is put in it
     /// later, and on every launch because it goes if the folder does.
@@ -83,6 +86,32 @@ public sealed class MobileApp : App
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashLog.Write(ex, "preparing the download folder");
+        }
+    }
+
+    /// <summary>
+    /// Keeps the library, and the two files SQLite keeps beside it, out of
+    /// iCloud and computer backups. A full library is gigabytes, nearly all of
+    /// it texts Setup can download again, and Apple's storage rules keep such
+    /// files out of backups. The reader's bookmarks, tags and projects are in
+    /// it too, so a restored backup won't bring them: Help says so, and how to
+    /// keep a copy.
+    ///
+    /// The flag belongs to the file, not to Documents, so it is set at launch
+    /// and again as the app leaves the screen. A library made since then has
+    /// no flag yet, and SQLite makes its -wal file anew each time it opens one.
+    /// A library set aside keeps its flag, since that is only a rename.
+    /// </summary>
+    private static void KeepLibraryOutOfBackups()
+    {
+        var library = MacDataFolder.DeviceLibrary;
+        foreach (var path in new[] { library, library + "-wal", library + "-shm" })
+        {
+            if (!File.Exists(path)) continue;
+
+            using var url = NSUrl.FromFilename(path);
+            if (!url.SetResource(NSUrl.IsExcludedFromBackupKey, NSNumber.FromBoolean(true), out var error))
+                CrashLog.Write(new IOException(error?.LocalizedDescription), "keeping the library out of backups");
         }
     }
 }

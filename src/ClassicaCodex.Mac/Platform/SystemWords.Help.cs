@@ -49,6 +49,8 @@ internal static partial class SystemWords
 
 
             """),
+        // Go to Citation lives in the Go menu and on a key, and an iPad has neither.
+        ("Go to Citation\n", "Keyboard shortcuts\n", string.Empty),
         ("Keyboard shortcuts\n", "Where you left off\n", string.Empty),
         ("   An optional online-assisted part of Classica Codex. Two providers", "   Gemini (Google)\n",
             "   Optional, and it works online, through Google's Gemini.\n\n"),
@@ -57,7 +59,7 @@ internal static partial class SystemWords
             Everything is on this iPad, and the files are in this app's folder in the Files app.
 
             classicacodex.db
-               Your library: a single SQLite file holding everything you create - tags, bookmarks, research projects - alongside the ingested texts. It is included when you back up this iPad.
+               Your library: a single SQLite file holding everything you create - tags, bookmarks, research projects - alongside the ingested texts. It is left out of iCloud and computer backups, because nearly all of it is texts that Setup can download again. So a backup restored to a new iPad won't bring your tags, bookmarks and projects. To keep them, copy this file to iCloud Drive or another place in the Files app, and copy it back here on the new iPad.
 
             ClassicaCodexData
                The files Setup downloaded. A full set is about nine gigabytes, and the folder is left out of backups. These are mostly working copies of public data, so deleting them costs nothing but the time to fetch them again. Your tags and bookmarks live in the library, not in this folder.
@@ -96,6 +98,11 @@ internal static partial class SystemWords
         (" ⌘[ and ⌘] do the same, as in Safari, and both are in the Go menu.", string.Empty),
         ("Touch and hold (or Control-click)", "Touch and hold"),
         ("Only clicking a line updates it.", "Only tapping a line updates it."),
+        ("with the whole entry a click further", "with the whole entry a tap further"),
+        ("Click them to go to the line they quote, or use Go to Quoted Passage on the touch and hold menu.",
+            "Tap them to go to the line they quote, or touch and hold the line and choose Go to Quoted Passage."),
+        // A finger has no hover, so the line a citation opens is seen by going there.
+        ("hover it to see the line, click it to go there", "tap it to go there"),
         ("And if, patient reader, you would step beyond the words and meet your fate... return to the main window and press ⌃⇧F12 - Control, Shift and F12, with fn if your keyboard asks for it. The bronze is drawn. The thunder answers. Tread carefully: the oracle has warned you.",
             string.Empty),
 

@@ -30,6 +30,25 @@ public partial class MainWindow
             : await Files.SaveLibraryAsync(this, "Create a New Library", "classicacodex.db", startIn: null, showOverwritePrompt: true);
         if (path == null) return;
 
+        // The iPad's one library is there but didn't open at launch. Its own
+        // message for that said to choose Open Library, which an iPad doesn't
+        // have, so it gets another try and, failing that, a way past it.
+        if (MacDataFolder.OnDevice && File.Exists(path))
+        {
+            await LaunchLibrary.OpenDeviceAsync(path);
+            if (LaunchLibrary.Failed is { } failed)
+            {
+                LaunchLibrary.Clear();
+                await RecoverDeviceLibraryAsync(failed.Path, failed.Error);
+            }
+            else
+            {
+                await ShowOpenedLibraryAsync();
+            }
+
+            return;
+        }
+
         if (File.Exists(path))
         {
             await Alert.Warn(this, "That file already exists",
@@ -62,6 +81,13 @@ public partial class MainWindow
             return false;
         }
 
+        await ShowOpenedLibraryAsync();
+        return true;
+    }
+
+    /// <summary>Everything that shows the library, reloaded from the one now open.</summary>
+    private async Task ShowOpenedLibraryAsync()
+    {
         _openWork = null;
         _history.Clear();
         _historyIndex = -1;
@@ -71,6 +97,78 @@ public partial class MainWindow
         await Sidebar.LoadAsync();
         await _welcome.RefreshAsync();
         ShowContent(_welcome);
-        return true;
+    }
+
+    /// <summary>
+    /// When the iPad's library won't open: try again, or set it aside and
+    /// start a new one. Nothing is deleted. The old file keeps its bookmarks
+    /// and notes, and stays where the Files app can reach it, to be shared or
+    /// tried again later. True if that library opened after all.
+    /// </summary>
+    internal async Task<bool> RecoverDeviceLibraryAsync(string path, Exception error)
+    {
+        while (true)
+        {
+            var choice = await Alert.Show(this, "Couldn't open your library",
+                $"Your library couldn't be opened:\n\n{error.Message}\n\n"
+                + "If this iPad is short of space, free some and choose Try Again.\n\n"
+                + "Otherwise Classica Codex can set this library aside and start a new one. The old one isn't "
+                + "deleted: it stays in the Files app, under On My iPad > Classica Codex. Its bookmarks and notes "
+                + "stay in it, and won't be in the new library.",
+                AlertKind.Warning, "Not Now", "Set It Aside", "Try Again");
+
+            if (choice == 2)
+            {
+                await LaunchLibrary.OpenDeviceAsync(path);
+                if (LaunchLibrary.Failed is not { } failed)
+                {
+                    await ShowOpenedLibraryAsync();
+                    return true;
+                }
+
+                LaunchLibrary.Clear();
+                error = failed.Error;
+                continue;
+            }
+
+            if (choice != 1) return false;
+
+            try
+            {
+                SetAside(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                await Alert.Error(this, "Couldn't set the library aside", ex.Message);
+                return false;
+            }
+
+            // False even once it is made: a new library has no place to
+            // reopen, and the place remembered is in the old one.
+            await CreateLibraryAsync();
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Renames the library, and the two files SQLite keeps beside it, to a
+    /// dated name in the same folder, and returns the new name. The WAL file can hold changes not yet
+    /// in the main file, so the three move together or the library loses them.
+    /// </summary>
+    internal static string SetAside(string path)
+    {
+        var folder = Path.GetDirectoryName(path)!;
+        var stem = $"{Path.GetFileNameWithoutExtension(path)} (couldn't open {DateTime.Now:yyyy-MM-dd HH.mm})";
+        var target = Path.Combine(folder, stem + Path.GetExtension(path));
+        for (var n = 2; File.Exists(target); n++)
+            target = Path.Combine(folder, $"{stem} {n}{Path.GetExtension(path)}");
+
+        foreach (var sidecar in new[] { "-wal", "-shm" })
+        {
+            if (File.Exists(path + sidecar)) File.Move(path + sidecar, target + sidecar);
+        }
+
+        File.Move(path, target);
+        return target;
     }
 }

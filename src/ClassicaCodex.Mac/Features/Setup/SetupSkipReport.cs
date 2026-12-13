@@ -52,9 +52,14 @@ internal static class SetupSkipReport
                 ? $"{stepTitle} installed {outcome.InstalledCount:N0} of {outcome.FilesAttempted:N0} source files."
                 : $"{stepTitle} finished.")
             .Append("\n\n")
-            .Append($"{outcome.SkippedCount:N0} file(s) couldn't be read. These are malformed in the source ")
-            .Append("repository rather than a problem with your setup - there is nothing to fix at this end - ")
-            .Append("but the works they contain won't be in your library.\n");
+            // Not every skip is a broken file: Sefaria can relicense or move a
+            // text, and a step that refuses a licence it can't use names that
+            // as the reason. So the reason beside each file says which, and
+            // this says only where the cause lies.
+            .Append($"{outcome.SkippedCount:N0} file(s) couldn't be installed. Beside each is the reason - a file ")
+            .Append("in a form that can't be read, one the source has moved, or one it no longer offers under a ")
+            .Append("licence this app can use. None of this is a problem with your setup and there is nothing to ")
+            .Append("fix at this end, but the works they contain won't be in your library.\n");
 
         foreach (var (filePath, error) in outcome.SkippedFiles.Take(MaxShown))
         {

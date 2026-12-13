@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using ClassicaCodex.Core;
 using ClassicaCodex.Core.Models;
+using ClassicaCodex.Data;
 using ClassicaCodex.Mac.Common;
 using ClassicaCodex.Mac.Features.About;
 using ClassicaCodex.Mac.Features.Alphabet;
@@ -108,6 +109,12 @@ public partial class MainWindow
     /// <summary>Opens a tool by its catalogue key: from the sidebar, the gallery, the menu bar or the toolbar.</summary>
     public void OpenTool(string key)
     {
+        if (!DbConnectionFactory.IsConfigured && !WorksWithoutLibrary.Contains(key))
+        {
+            _ = OfferLibraryFirstAsync(key);
+            return;
+        }
+
         var work = _openWork ?? Sidebar.SelectedWork;
 
         switch (key)
@@ -153,6 +160,47 @@ public partial class MainWindow
                 _ = Alert.Info(this, ToolCatalog.Get(key).Title, "Open a work first - choose one in the library on the left.");
                 break;
         }
+    }
+
+    /// <summary>
+    /// The tools that work with no library open: the instruments, the
+    /// alphabet, the arcade's practice arena, and the app's own pages. Every
+    /// other tool reads the library. Opened before there was one, each showed
+    /// only the connection's "No database file has been configured. Set it
+    /// from the Settings dialog first." - naming a setting the iPad doesn't
+    /// have, on the first tool someone exploring a fresh install would try.
+    /// </summary>
+    private static readonly HashSet<string> WorksWithoutLibrary = new(StringComparer.Ordinal)
+    {
+        "antikythera", "almagest", "harmonics", "alphabet", "arcade",
+        "setup", "settings", "help", "about", "gallery"
+    };
+
+    /// <summary>Says a tool needs a library, and offers the way to one.</summary>
+    private async Task OfferLibraryFirstAsync(string key)
+    {
+        var title = ToolCatalog.All.FirstOrDefault(t => t.Key == key)?.Title ?? "This tool";
+
+        if (MacDataFolder.OnDevice)
+        {
+            if (await Alert.Confirm(this, "Set up your library first",
+                    $"{title} works from your library, and there isn't one on this iPad yet. Setup downloads "
+                    + "the texts you choose and builds it.",
+                    confirm: "Set Up Your Library", cancel: "Not Now", kind: AlertKind.Info))
+            {
+                await CreateLibraryAsync();
+            }
+
+            return;
+        }
+
+        var choice = await Alert.Show(this, "Open a library first",
+            $"{title} works from your library, and none is open. Open the one you have, or create a new one "
+            + "and set it up.",
+            AlertKind.Info, "Cancel", "Create a New Library…", "Open Library…");
+
+        if (choice == 2) await OpenLibraryAsync();
+        else if (choice == 1) await CreateLibraryAsync();
     }
 
     /// <summary>Every tool as a tile, for the toolbar's gallery button.</summary>

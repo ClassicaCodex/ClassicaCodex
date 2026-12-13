@@ -905,7 +905,7 @@ public sealed class GuidedSetupWindow : FeatureWindow
         _statusLabel.Text = complete
             ? "Already loaded."
             : partial
-                ? "Partly loaded - the last run didn't finish. Run it again to complete it."
+                ? source.PartialStatus ?? "Partly loaded - the last run didn't finish. Run it again to complete it."
                 : "Not loaded yet.";
     }
 

@@ -39,7 +39,9 @@ The Mac code knows about the iPad in a few places:
 - `MacDataFolder` keeps an iPad's downloads in `Documents/ClassicaCodexData`,
   whatever was saved before. The top of the app's container is read-only on a real
   iPad, though not in the simulator, and the container's path changes when the app
-  is updated, so a saved path goes stale. The folder is left out of iCloud backups.
+  is updated, so a saved path goes stale. The folder is left out of iCloud backups,
+  and so is the library itself (`MobileApp.KeepLibraryOutOfBackups`): it is mostly
+  texts Setup can fetch again, and Apple's storage rules keep those out.
 - `MacShell.OpenInstead`, `Keychain.StoreInstead` and `SetupRunner.StayAwake` are
   filled in by `MobileApp`, because those files are also compiled for the Mac and
   cannot name the iOS SDK.
@@ -204,8 +206,6 @@ repository.
   under way.
 - **Typing on iOS's own Greek keyboard has not been tried.** Search ignores
   accents, so it should not need polytonic input, but nobody has checked.
-- **BFM is unproven.** It is let through iOS's block on plain http, but the site
-  was not answering when this was written.
 - **A setup step stops if the app leaves the screen.** The screen is kept on while
   one runs, but iOS suspends an app that is switched away from, and a step does
   not resume. It has to be run again.

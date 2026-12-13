@@ -60,9 +60,10 @@ internal static class SetupSkipReport
         var message = new StringBuilder()
             .AppendLine(installed)
             .AppendLine()
-            .AppendLine($"{outcome.SkippedCount:N0} file(s) couldn't be read. These are malformed in the")
-            .AppendLine("source repository rather than a problem with your setup - there is nothing to")
-            .AppendLine("fix at this end - but the works they contain won't be in your library.")
+            .AppendLine($"{outcome.SkippedCount:N0} file(s) couldn't be installed. Beside each is the reason - a file")
+            .AppendLine("in a form that can't be read, one the source has moved, or one it no longer offers under")
+            .AppendLine("a licence this app can use. None of this is a problem with your setup and there is nothing")
+            .AppendLine("to fix at this end, but the works they contain won't be in your library.")
             .AppendLine();
 
         foreach (var (filePath, error) in outcome.SkippedFiles.Take(MaxShown))

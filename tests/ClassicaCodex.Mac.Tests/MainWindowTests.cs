@@ -30,6 +30,79 @@ public class MainWindowTests
     }
 
     [AvaloniaFact]
+    public async Task A_tool_that_reads_the_library_offers_one_when_there_is_none()
+    {
+        // Before, Search opened with "No database file has been configured.
+        // Set it from the Settings dialog first." - a setting an iPad hasn't got.
+        Screens.ForgetLibrary();
+
+        var window = new MainWindow { Width = 1280, Height = 800 };
+        window.Show();
+        await Screens.Settle();
+
+        try
+        {
+            window.OpenTool("search");
+            await Screens.Settle();
+
+            Assert.Empty(window.OwnedWindows.OfType<SearchWindow>());
+            var alert = window.OwnedWindows.Single(w => w.GetVisualDescendants().OfType<TextBlock>()
+                .Any(t => t.Text == "Open a library first"));
+            alert.Close();
+            await Screens.Settle();
+
+            // A tool that needs no library still opens as it did.
+            window.OpenTool("alphabet");
+            await Screens.Settle();
+            Assert.Single(window.OwnedWindows.OfType<ClassicaCodex.Mac.Features.Alphabet.AlphabetWindow>());
+        }
+        finally
+        {
+            foreach (var owned in window.OwnedWindows.ToList()) owned.Close();
+            window.Close();
+        }
+    }
+
+    [Fact]
+    public void Setting_a_library_aside_moves_its_wal_with_it_and_frees_the_name()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "classicacodex-setaside-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            var library = Path.Combine(folder, "classicacodex.db");
+            File.WriteAllText(library, "main");
+            File.WriteAllText(library + "-wal", "wal");
+            File.WriteAllText(library + "-shm", "shm");
+
+            var first = MainWindow.SetAside(library);
+
+            // A new library made at the old name must not meet the old WAL:
+            // SQLite would replay it into the new file.
+            Assert.False(File.Exists(library));
+            Assert.False(File.Exists(library + "-wal"));
+            Assert.False(File.Exists(library + "-shm"));
+            Assert.Equal("main", File.ReadAllText(first));
+            Assert.Equal("wal", File.ReadAllText(first + "-wal"));
+            Assert.Equal("shm", File.ReadAllText(first + "-shm"));
+            Assert.StartsWith("classicacodex (couldn't open ", Path.GetFileName(first));
+            Assert.EndsWith(".db", first);
+
+            // Twice in the same minute doesn't write over the first.
+            File.WriteAllText(library, "second");
+            var second = MainWindow.SetAside(library);
+            Assert.NotEqual(first, second);
+            Assert.Equal("main", File.ReadAllText(first));
+            Assert.Equal("second", File.ReadAllText(second));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_collection_filter_lights_its_button_in_either_appearance()
     {
         var previousLibrary = DbConnectionFactory.DatabasePath;

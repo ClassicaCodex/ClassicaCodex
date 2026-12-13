@@ -20,7 +20,7 @@
     <ApplicationId>com.skirnirstudios.classicacodex</ApplicationId>
     <ApplicationTitle>Classica Codex</ApplicationTitle>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationVersion>2</ApplicationVersion>
     <AppIcon>AppIcon</AppIcon>
 
     <!-- This workload asks for Xcode 27.1 exactly, and this Mac has 27.2. It
@@ -32,6 +32,15 @@
          avares://ClassicaCodex.Mac/... and this build shares those files. -->
     <RootNamespace>ClassicaCodex.Mac</RootNamespace>
     <AssemblyName>ClassicaCodex.Mac</AssemblyName>
+
+    <!-- HttpClient goes through .NET's own SocketsHttpHandler, as on the Mac
+         and Windows, not iOS's NSURLSession. Under NSURLSession the Medieval
+         Hands step crashed the app: it cancels requests whose answers are
+         closed early, and an over-released completion block brought the
+         process down on the main thread. The pages and artifact windows
+         cancel downloads the same way as the reader moves on, and every other
+         download was only ever tried through this handler on the desktops. -->
+    <UseNativeHttpHandler>false</UseNativeHttpHandler>
 
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AvaloniaBuildTelemetry>false</AvaloniaBuildTelemetry>
@@ -79,6 +88,7 @@
     <Compile Include="..\ClassicaCodex.UI\NodeKindVisibility.cs" Link="Shared\NodeKindVisibility.cs" />
     <Compile Include="..\ClassicaCodex.UI\PaneSyncSettings.cs" Link="Shared\PaneSyncSettings.cs" />
     <Compile Include="..\ClassicaCodex.UI\PreferredCollectionSettings.cs" Link="Shared\PreferredCollectionSettings.cs" />
+    <Compile Include="..\ClassicaCodex.UI\ReaderEditionOrder.cs" Link="Shared\ReaderEditionOrder.cs" />
     <Compile Include="..\ClassicaCodex.UI\ReaderPaneRules.cs" Link="Shared\ReaderPaneRules.cs" />
     <Compile Include="..\ClassicaCodex.UI\ReadingFontSettings.cs" Link="Shared\ReadingFontSettings.cs" />
     <Compile Include="..\ClassicaCodex.UI\ReadingPosition.cs" Link="Shared\ReadingPosition.cs" />

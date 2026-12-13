@@ -64,7 +64,14 @@ public class CatmusIngestService
             return 0;
         }
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        // .NET's own handler, named because on an iPad HttpClient would
+        // otherwise go through NSURLSession. Thousands of short Range reads
+        // there, each response closed as soon as its bytes are in, crashed
+        // the app a minute into this step: NSURLSession cancels the finished
+        // tasks, and an over-released completion block brings the process
+        // down on the main thread. The Mac and Windows use this handler
+        // already, so for them nothing changes.
+        using var http = new HttpClient(new SocketsHttpHandler()) { Timeout = TimeSpan.FromMinutes(10) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(FileDownloadService.UserAgent);
 
         var linesLoaded = 0;

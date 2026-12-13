@@ -191,4 +191,13 @@ public class SetupDataSource
     /// distinction does not apply.
     /// </summary>
     public Func<Task<bool>>? CheckHasSomeContent;
+
+    /// <summary>
+    /// What the step says when it has content but is not complete, where the
+    /// usual "the last run didn't finish" may not be the reason. A step whose
+    /// completion counts what other steps have installed can finish cleanly
+    /// and read as partly loaded a minute later, when one of those steps
+    /// brings in texts it was waiting for. Null for the usual wording.
+    /// </summary>
+    public string? PartialStatus;
 }
