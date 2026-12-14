@@ -30,7 +30,6 @@ public sealed class TimelineCanvas : Control
 
     private const double RowHeight = 28;
     private const double TopMargin = 40; // room for the year axis labels
-    private const double LeftLabelWidth = 220;
     private const double RightPad = 24;
     private const double BarHeight = 12;
 
@@ -41,6 +40,7 @@ public sealed class TimelineCanvas : Control
     private TimelineEntry? _selected;
     private double _headerOffset;
     private double _viewportHeight = double.NaN;
+    private double _labelWidth = 220;
 
     private readonly Dictionary<(TimelineEntry, bool), FormattedText> _names = new();
     private readonly Dictionary<(string Text, string Ink, double Size, FontStyle Style, FontWeight Weight), FormattedText> _smallText = new();
@@ -69,6 +69,23 @@ public sealed class TimelineCanvas : Control
         set
         {
             _selected = value;
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>
+    /// How wide the column of names at the left is. A phone gives it less, so
+    /// the years keep most of a narrow screen; longer names end in an ellipsis.
+    /// </summary>
+    public double LabelWidth
+    {
+        get => _labelWidth;
+        set
+        {
+            if (Math.Abs(_labelWidth - value) < 0.01) return;
+
+            _labelWidth = value;
+            _names.Clear();
             InvalidateVisual();
         }
     }
@@ -120,18 +137,34 @@ public sealed class TimelineCanvas : Control
 
     private double YearToX(int year)
     {
-        var usableWidth = Math.Max(Bounds.Width - LeftLabelWidth - RightPad, 100);
+        var usableWidth = Math.Max(Bounds.Width - _labelWidth - RightPad, 100);
         var fraction = (double)(year - _minYear) / Math.Max(_maxYear - _minYear, 1);
-        return LeftLabelWidth + fraction * usableWidth;
+        return _labelWidth + fraction * usableWidth;
     }
 
-    private int ChooseAxisStep()
+    private static readonly int[] AxisSteps = { 20, 50, 100, 200, 500, 1000 };
+
+    /// <summary>
+    /// Years between the marks on the axis: chosen by the span, then made
+    /// coarser until the year labels clear one another, so a narrow screen
+    /// shows fewer years rather than years drawn over each other.
+    /// </summary>
+    internal int ChooseAxisStep()
     {
         var span = _maxYear - _minYear;
-        if (span > 2000) return 200;
-        if (span > 800) return 100;
-        if (span > 300) return 50;
-        return 20;
+        var bySpan = span > 2000 ? 200 : span > 800 ? 100 : span > 300 ? 50 : 20;
+        var perYear = Math.Max(Bounds.Width - _labelWidth - RightPad, 100) / Math.Max(span, 1);
+
+        foreach (var step in AxisSteps.Where(s => s >= bySpan))
+        {
+            var widest = 0.0;
+            for (var year = _minYear / step * step; year <= _maxYear; year += step)
+                widest = Math.Max(widest, Small(AuthorEraData.FormatYear(year), "Cc.InkMuted", 11, FontStyle.Normal).Width);
+
+            if (step * perYear >= widest + 6) return step;
+        }
+
+        return AxisSteps[^1];
     }
 
     public override void Render(DrawingContext context)
@@ -156,7 +189,7 @@ public sealed class TimelineCanvas : Control
         for (var year = start; year <= _maxYear; year += step)
         {
             if ((year / step) % 2 != 0) continue;
-            var x1 = Math.Max(YearToX(year), LeftLabelWidth);
+            var x1 = Math.Max(YearToX(year), _labelWidth);
             var x2 = Math.Min(YearToX(year + step), Bounds.Width - RightPad);
             if (x2 > x1) context.DrawRectangle(band, null, new Rect(x1, TopMargin, x2 - x1, bottom - TopMargin));
         }
@@ -165,7 +198,7 @@ public sealed class TimelineCanvas : Control
         for (var year = start; year <= _maxYear; year += step)
         {
             var x = Math.Round(YearToX(year)) + 0.5;
-            if (x < LeftLabelWidth - 0.5) continue;
+            if (x < _labelWidth - 0.5) continue;
             context.DrawLine(grid, new Point(x, TopMargin), new Point(x, bottom));
         }
 
@@ -204,7 +237,7 @@ public sealed class TimelineCanvas : Control
             var dates = Small($"{AuthorEraData.FormatYear(entry.StartYear)} – {AuthorEraData.FormatYear(entry.EndYear)}", "Cc.InkFaint", 11, FontStyle.Normal);
             var datesX = barRect.Right + 8;
             if (datesX + dates.Width > Bounds.Width - 4) datesX = barRect.Left - 8 - dates.Width;
-            if (datesX > LeftLabelWidth - 4)
+            if (datesX > _labelWidth - 4)
                 context.DrawText(dates, new Point(datesX, y + (RowHeight - dates.Height) / 2));
         }
 
@@ -223,12 +256,15 @@ public sealed class TimelineCanvas : Control
         for (var year = start; year <= _maxYear; year += step)
         {
             var x = Math.Round(YearToX(year)) + 0.5;
-            if (x < LeftLabelWidth - 0.5) continue;
+            if (x < _labelWidth - 0.5) continue;
 
             context.DrawLine(tick, new Point(x, top + TopMargin - 7), new Point(x, top + TopMargin - 1));
 
             var label = Small(AuthorEraData.FormatYear(year), "Cc.InkMuted", 11, FontStyle.Normal);
-            var labelX = Math.Clamp(x - label.Width / 2, LeftLabelWidth - 10, Bounds.Width - label.Width - 4);
+            // Kept off the right edge, then off the names. Not Math.Clamp: it
+            // throws when the canvas is narrower than the names, and an
+            // exception here stops the whole screen from drawing.
+            var labelX = Math.Max(Math.Min(x - label.Width / 2, Bounds.Width - label.Width - 4), _labelWidth - 10);
             context.DrawText(label, new Point(labelX, top + TopMargin - 10 - label.Height));
         }
 
@@ -298,7 +334,7 @@ public sealed class TimelineCanvas : Control
     internal Point RowCentreOf(TimelineEntry entry)
     {
         var index = _entries.IndexOf(entry);
-        return new Point(LeftLabelWidth / 2, TopMargin + index * RowHeight + RowHeight / 2);
+        return new Point(_labelWidth / 2, TopMargin + index * RowHeight + RowHeight / 2);
     }
 
     private FormattedText NameText(TimelineEntry entry, bool emphasised)
@@ -309,7 +345,7 @@ public sealed class TimelineCanvas : Control
             new Typeface(FontFamily.Default, FontStyle.Normal, emphasised ? FontWeight.SemiBold : FontWeight.Normal),
             12.5, Brush("Cc.Ink"))
         {
-            MaxTextWidth = LeftLabelWidth - 24,
+            MaxTextWidth = _labelWidth - 24,
             MaxLineCount = 1,
             Trimming = TextTrimming.CharacterEllipsis
         };

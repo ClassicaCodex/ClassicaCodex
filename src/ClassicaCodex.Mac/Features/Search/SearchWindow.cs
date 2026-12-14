@@ -1142,6 +1142,7 @@ public sealed class SearchWindow : FeatureWindow
         }
         else
         {
+            var compact = Compact.At(Bounds.Width);
             for (var i = 0; i < _displayedCount; i++)
             {
                 var r = _visible[i];
@@ -1152,7 +1153,8 @@ public sealed class SearchWindow : FeatureWindow
                 // show the opening of the section and no sign of what matched -
                 // a result the reader has to open the passage to make sense of.
                 var (start, _) = ResultText.FirstMatch(r.Text, _displayTerms, _highlightWords);
-                rows.Add(new ResultRow(ResultRowKind.Passage, i, $"{r.AuthorName}, {r.WorkTitle}", ResultText.RowAround(r.Text, start),
+                var excerpt = compact ? ResultText.PhoneRow(r.Text, start) : ResultText.RowAround(r.Text, start);
+                rows.Add(new ResultRow(ResultRowKind.Passage, i, $"{r.AuthorName}, {r.WorkTitle}", excerpt,
                     PassageCitation.Bracketed(r.CitationRef, r.Milestone)));
             }
         }

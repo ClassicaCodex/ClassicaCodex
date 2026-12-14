@@ -85,7 +85,8 @@ public partial class MainWindow
             // The page that was hidden stayed where it was; with the two
             // linked, it is brought to where the other has got to.
             var shown = _showingTranslation ? _translationPane : _originalPane;
-            var top = _narrow && _panesLinked ? shown.NodeAt(shown.TopIndex) : null;
+            var other = Counterpart(shown);
+            var row = _narrow && _panesLinked ? ReaderPageMatch.RowShowing(shown, other) : -1;
 
             _narrow = narrow;
             _libraryPageOpen = false;
@@ -94,9 +95,6 @@ public partial class MainWindow
             // rest for the new width.
             ApplySidebarVisibility();
 
-            if (top == null) return;
-            var other = Counterpart(shown);
-            var row = RowCiting(other, top.CitationRef);
             if (row >= 0) Dispatcher.UIThread.Post(() => other.ScrollToTop(row), DispatcherPriority.Background);
         };
 
@@ -214,65 +212,14 @@ public partial class MainWindow
 
         var leaving = translation ? _originalPane : _translationPane;
         var arriving = translation ? _translationPane : _originalPane;
-        var top = leaving.NodeAt(leaving.TopIndex);
+
+        // Read while the page being left is still on screen to say where it is.
+        var row = follow && _panesLinked ? ReaderPageMatch.RowShowing(leaving, arriving) : -1;
 
         _showingTranslation = translation;
         ArrangeReader();
 
-        if (!follow || !_panesLinked || top == null) return;
-        var row = RowCiting(arriving, top.CitationRef);
-        if (row < 0) return;
-
-        Dispatcher.UIThread.Post(() => arriving.ScrollToTop(row), DispatcherPriority.Background);
-    }
-
-    /// <summary>
-    /// The row of <paramref name="pane"/> holding the passage another edition
-    /// cites as <paramref name="citationRef"/>: the passage of that number, or
-    /// else the last one starting before it. A translation of a play is cut
-    /// into speeches and paragraphs, not lines - line 40 of the Greek is in
-    /// the paragraph that starts at line 37 - and the rows of the two pages
-    /// do not correspond one to one. -1 if nothing in the pane is numbered
-    /// the same way.
-    /// </summary>
-    private static int RowCiting(ReaderPane pane, string citationRef)
-    {
-        var wanted = PassageAligner.ExtractPassageRef(citationRef).Split('.');
-        var found = -1;
-
-        for (var row = 0; row < pane.Count; row++)
-        {
-            if (pane.NodeAt(row) is not { } node) continue;
-
-            var order = CompareCitations(PassageAligner.ExtractPassageRef(node.CitationRef).Split('.'), wanted);
-            if (order == null) continue;
-            if (order > 0) break;
-
-            found = row;
-            if (order == 0) break;
-        }
-
-        return found;
-    }
-
-    /// <summary>
-    /// 1.10 after 1.9, a chapter before its own sections. Null where the two
-    /// are not numbered alike - a speaker's name, a preface - and so say
-    /// nothing about each other's place.
-    /// </summary>
-    private static int? CompareCitations(string[] a, string[] b)
-    {
-        for (var i = 0; i < Math.Min(a.Length, b.Length); i++)
-        {
-            var aNumber = int.TryParse(a[i], out var x);
-            var bNumber = int.TryParse(b[i], out var y);
-            if (aNumber != bNumber) return null;
-
-            var order = aNumber ? x.CompareTo(y) : string.CompareOrdinal(a[i], b[i]);
-            if (order != 0) return order;
-        }
-
-        return a.Length.CompareTo(b.Length);
+        if (row >= 0) Dispatcher.UIThread.Post(() => arriving.ScrollToTop(row), DispatcherPriority.Background);
     }
 
     /// <summary>On a narrow screen the toolbar has room for five buttons and the title.</summary>

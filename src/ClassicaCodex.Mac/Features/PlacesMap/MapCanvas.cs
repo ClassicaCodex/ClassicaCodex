@@ -884,6 +884,26 @@ public sealed class MapCanvas : Control
     public void ResetView() => AnimateTo(MinZoom, default);
 
     /// <summary>
+    /// Jumps to <paramref name="zoom"/> with the given place in the middle,
+    /// as far as the map lets it be. A phone opens on the Aegean this way:
+    /// the whole map across a phone's width puts a hundred and fifty cities in
+    /// a strip a third of the screen high.
+    /// </summary>
+    public void ShowAround(double lat, double lon, double zoom)
+    {
+        if (Bounds.Width <= 0 || Bounds.Height <= 0) return;
+
+        StopAnimation();
+        EnsureLayout();
+        zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
+        var at = Project(lat, lon);
+        _zoom = zoom;
+        _offset = Clamp(new Vector(Bounds.Width / 2 - at.X * zoom, Bounds.Height / 2 - at.Y * zoom), zoom);
+        InvalidateVisual();
+        ViewChanged?.Invoke();
+    }
+
+    /// <summary>
     /// Glides from the current view to another over a fifth of a second,
     /// easing out. Zoom moves in proportion rather than in steps, so going in
     /// fourfold looks as smooth as going in twofold.

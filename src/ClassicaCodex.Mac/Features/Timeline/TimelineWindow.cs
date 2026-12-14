@@ -34,6 +34,9 @@ public sealed class TimelineWindow : FeatureWindow
     private readonly ListBox _workList;
     private readonly AuthorRepository _authorRepo = new();
     private readonly WorkRepository _workRepo = new();
+    private readonly Border _timelineSurface;
+    private readonly Border _side;
+    private bool _compact;
 
     private List<Work> _currentWorks = new();
     private int _request;
@@ -58,7 +61,11 @@ public sealed class TimelineWindow : FeatureWindow
             Margin = new Thickness(22, 16, 22, 14)
         };
 
-        _canvas.AuthorClicked += entry => PendingLoad = LoadWorksAsync(entry);
+        _canvas.AuthorClicked += entry =>
+        {
+            PendingLoad = LoadWorksAsync(entry);
+            ShowWorks(true);
+        };
 
         _scrollHost = new ScrollViewer
         {
@@ -70,6 +77,7 @@ public sealed class TimelineWindow : FeatureWindow
         _scrollHost.SizeChanged += (_, _) => SyncViewport();
 
         var timelineSurface = new Border { Classes = { "page" }, Child = _scrollHost };
+        _timelineSurface = timelineSurface;
 
         _authorTitle = new TextBlock { Classes = { "h2" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
         _authorDates = new TextBlock { Classes = { "caption" }, IsVisible = false, Margin = new Thickness(0, 2, 0, 0) };
@@ -101,19 +109,31 @@ public sealed class TimelineWindow : FeatureWindow
             await OpenSelectedWorkAsync();
         }, handledEventsToo: true);
 
+        var toTimeline = new Button
+        {
+            Classes = { "link" },
+            Content = "‹ Timeline",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(-8, -6, 0, 6),
+            IsVisible = false
+        };
+        toTimeline.Click += (_, _) => ShowWorks(false);
+
         var column = new Grid
         {
-            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,*"),
+            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,*"),
             Margin = new Thickness(18, 16, 18, 14)
         };
-        Row(column, new TextBlock { Text = "WORKS", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 8) }, 0);
-        Row(column, _authorTitle, 1);
-        Row(column, _authorDates, 2);
-        Row(column, _worksHint, 3);
-        Row(column, _worksEmpty, 4);
-        Row(column, _workList, 5);
+        Row(column, toTimeline, 0);
+        Row(column, new TextBlock { Text = "WORKS", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 8) }, 1);
+        Row(column, _authorTitle, 2);
+        Row(column, _authorDates, 3);
+        Row(column, _worksHint, 4);
+        Row(column, _worksEmpty, 5);
+        Row(column, _workList, 6);
 
         var side = new Border { Classes = { "page" }, Child = column, Width = 310 };
+        _side = side;
 
         var body = new Grid
         {
@@ -131,7 +151,30 @@ public sealed class TimelineWindow : FeatureWindow
         root.Children.Add(body);
         Content = root;
 
+        // On a phone the timeline has the whole width, and an author's works
+        // take its place, with a way back, as Help's article takes the place
+        // of its topics.
+        Compact.Follow(this, compact =>
+        {
+            _compact = compact;
+            body.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,14,Auto");
+            Grid.SetColumn(side, compact ? 0 : 2);
+            side.Width = compact ? double.NaN : 310;
+            body.Margin = compact ? new Thickness(12, 0, 12, 12) : new Thickness(18, 0, 18, 18);
+            _statusLabel.Margin = compact ? new Thickness(16, 12, 16, 10) : new Thickness(22, 16, 22, 14);
+            _canvas.LabelWidth = compact ? 130 : 220;
+            toTimeline.IsVisible = compact;
+            ShowWorks(false);
+        });
+
         Opened += (_, _) => PendingLoad = LoadTimelineAsync();
+    }
+
+    /// <summary>On a phone, where the timeline and the works take turns, which of them is showing.</summary>
+    private void ShowWorks(bool works)
+    {
+        _timelineSurface.IsVisible = !_compact || !works;
+        _side.IsVisible = !_compact || works;
     }
 
     internal TimelineCanvas Canvas => _canvas;

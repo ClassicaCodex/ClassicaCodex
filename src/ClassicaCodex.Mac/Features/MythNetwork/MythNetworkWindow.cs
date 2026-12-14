@@ -33,6 +33,14 @@ internal sealed class MythNetworkWindow : FeatureWindow
     private readonly TextBlock _passageMessage;
     private readonly TextBlock _selectedTagLabel;
     private readonly TagRepository _tagRepo = new();
+    private readonly Border _canvasPage;
+    private readonly DockPanel _side;
+    private readonly Control[] _options;
+    private readonly WrapPanel _toolbar;
+
+    private bool _compact;
+    private bool _optionsOpen;
+    private bool _showingPassages;
 
     private List<PassageItem> _currentPassages = new();
     private bool _loading;
@@ -51,8 +59,16 @@ internal sealed class MythNetworkWindow : FeatureWindow
         // Built before the controls whose handlers call into it, so nothing
         // that runs later can find it missing.
         _canvas = new GraphCanvas();
-        _canvas.NodeClicked += async name => await LoadPassagesAsync(name);
-        _canvas.EdgeClicked += async (nameA, nameB) => await LoadEdgePassagesAsync(nameA, nameB);
+        _canvas.NodeClicked += async name =>
+        {
+            ShowPassages(true);
+            await LoadPassagesAsync(name);
+        };
+        _canvas.EdgeClicked += async (nameA, nameB) =>
+        {
+            ShowPassages(true);
+            await LoadEdgePassagesAsync(nameA, nameB);
+        };
         _canvas.NodeRightClicked += name => ArtifactsFeature.Open(this, name, name);
 
         var relayoutButton = ToolbarButton("Re-layout", "Refresh");
@@ -112,14 +128,34 @@ internal sealed class MythNetworkWindow : FeatureWindow
             _canvas.SetMinSharedWorks(value);
         };
 
+        // Only on a phone, where the settings and the legend wait behind it so
+        // the graph has the screen.
+        var optionsButton = new Button
+        {
+            Content = Glyphs.Icon("Filter"),
+            VerticalAlignment = VerticalAlignment.Stretch,
+            Padding = new Thickness(12, 0),
+            IsVisible = false
+        };
+        ToolTip.SetTip(optionsButton, "Co-occurrence, window and minimum shared");
+        optionsButton.Click += (_, _) =>
+        {
+            _optionsOpen = !_optionsOpen;
+            ShowOptions();
+        };
+
         // In groups, so a narrow window wraps a control together with its
         // label rather than leaving "Min shared:" at the end of one line and
         // its slider alone on the next.
+        var modeGroup = Group(Label("Co-occurrence:"), _modeComboBox);
+        var windowGroup = Group(Label("Window (lines):"), _windowUpDown);
+        var thresholdGroup = Group(Label("Min shared:"), _thresholdSlider, _thresholdValueLabel);
         var toolbar = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 20, LineSpacing = 8 };
-        toolbar.Children.Add(Group(relayoutButton, autoTagButton, shapesButton));
-        toolbar.Children.Add(Group(Label("Co-occurrence:"), _modeComboBox));
-        toolbar.Children.Add(Group(Label("Window (lines):"), _windowUpDown));
-        toolbar.Children.Add(Group(Label("Min shared:"), _thresholdSlider, _thresholdValueLabel));
+        _toolbar = toolbar;
+        toolbar.Children.Add(Group(relayoutButton, autoTagButton, shapesButton, optionsButton));
+        toolbar.Children.Add(modeGroup);
+        toolbar.Children.Add(windowGroup);
+        toolbar.Children.Add(thresholdGroup);
 
         var legend = new TextBlock
         {
@@ -131,7 +167,10 @@ internal sealed class MythNetworkWindow : FeatureWindow
             Margin = new Thickness(2, 10, 2, 12)
         };
 
+        _options = new Control[] { modeGroup, windowGroup, thresholdGroup, legend };
+
         var canvasPage = new Border { Classes = { "page" }, Child = _canvas };
+        _canvasPage = canvasPage;
 
         _selectedTagLabel = new TextBlock
         {
@@ -155,10 +194,23 @@ internal sealed class MythNetworkWindow : FeatureWindow
         };
         PassageResults.Menu(_passageList, PassageResults.CopyItem(_passageList, item => (item as PassageItem)?.CopyText));
 
+        var toNetwork = new Button
+        {
+            Classes = { "link" },
+            Content = "‹ Network",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(2, 0, 0, 8),
+            IsVisible = false
+        };
+        toNetwork.Click += (_, _) => ShowPassages(false);
+
         var side = new DockPanel();
+        DockPanel.SetDock(toNetwork, Dock.Top);
         DockPanel.SetDock(_selectedTagLabel, Dock.Top);
+        side.Children.Add(toNetwork);
         side.Children.Add(_selectedTagLabel);
         side.Children.Add(passagePage);
+        _side = side;
 
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("*,16,320") };
         Grid.SetColumn(side, 2);
@@ -173,7 +225,44 @@ internal sealed class MythNetworkWindow : FeatureWindow
         root.Children.Add(body);
         Content = root;
 
+        // On a phone the graph has the whole screen. The settings and the
+        // legend open from a button beside Shapes, and a tag's passages take
+        // the graph's place, with a way back, as an author's works do in the
+        // Timeline.
+        Compact.Follow(this, compact =>
+        {
+            _compact = compact;
+            body.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,16,320");
+            Grid.SetColumn(side, compact ? 0 : 2);
+            root.Margin = compact ? new Thickness(12, 10, 12, 12) : new Thickness(18, 14, 18, 18);
+            legend.Margin = compact ? new Thickness(2, 8, 2, 4) : new Thickness(2, 10, 2, 12);
+            body.Margin = compact ? new Thickness(0, 10, 0, 0) : new Thickness(0);
+            optionsButton.IsVisible = compact;
+            toNetwork.IsVisible = compact;
+            ShowOptions();
+            ShowPassages(false);
+        });
+
         Opened += async (_, _) => await LoadGraphAsync();
+    }
+
+    /// <summary>On a phone, whether the settings and the legend are open; elsewhere they always are.</summary>
+    private void ShowOptions()
+    {
+        foreach (var control in _options) control.IsVisible = !_compact || (_optionsOpen && !_showingPassages);
+    }
+
+    /// <summary>
+    /// On a phone, where the graph and the passages take turns, which of them
+    /// is showing. The buttons and settings are the graph's, and go with it.
+    /// </summary>
+    private void ShowPassages(bool passages)
+    {
+        _showingPassages = passages;
+        _canvasPage.IsVisible = !_compact || !passages;
+        _toolbar.IsVisible = !_compact || !passages;
+        _side.IsVisible = !_compact || passages;
+        ShowOptions();
     }
 
     private static Button ToolbarButton(string text, string glyph) =>

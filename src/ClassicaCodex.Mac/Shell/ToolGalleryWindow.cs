@@ -24,8 +24,11 @@ public sealed class ToolGalleryWindow : FeatureWindow
         {
             Text = "Everything Classica Codex can do. The ones marked “open work” act on the work in the reader.",
             Classes = { "muted" },
+            TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 10)
         });
+
+        var tiles = new List<Button>();
 
         foreach (var section in ToolCatalog.OfferedFor(main.OpenWorkHasDebate()).GroupBy(t => t.Section))
         {
@@ -67,11 +70,26 @@ public sealed class ToolGalleryWindow : FeatureWindow
                     main.OpenTool(key);
                 };
                 wrap.Children.Add(button);
+                tiles.Add(button);
             }
 
             stack.Children.Add(wrap);
         }
 
         Content = new ScrollViewer { Content = stack };
+
+        // Two to a row on a phone, sized to its width. A wider page keeps the
+        // fixed size and fits as many to a row as it has room for.
+        SizeChanged += (_, e) =>
+        {
+            var compact = Compact.At(e.NewSize.Width);
+            stack.Margin = compact ? new Thickness(16, 14, 16, 24) : new Thickness(28, 22, 28, 28);
+            var width = compact ? Math.Floor((e.NewSize.Width - 32 - 20) / 2) : 196;
+            foreach (var tile in tiles)
+            {
+                tile.Width = width;
+                tile.Margin = compact ? new Thickness(0, 0, 10, 10) : new Thickness(0, 0, 12, 12);
+            }
+        };
     }
 }

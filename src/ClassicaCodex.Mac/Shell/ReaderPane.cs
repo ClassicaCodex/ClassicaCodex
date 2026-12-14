@@ -247,11 +247,14 @@ public sealed class ReaderPane : UserControl
     /// Fills the pane with an edition's passages, choosing the script's own
     /// font and direction from the text itself. <paramref name="quotations"/>
     /// holds, by node id, the words in a passage that quote an earlier one.
+    /// A different edition opens at its first passage; the same one, refilled
+    /// after a Show toggle, stays where it was.
     /// </summary>
     public void Fill(
         Edition edition, IReadOnlyList<TextNode> nodes, Dictionary<string, PassageMarks> marks,
         IReadOnlyDictionary<long, IReadOnlyList<QuotedSpan>>? quotations = null)
     {
+        var anotherText = Edition?.EditionId != edition.EditionId;
         Edition = edition;
         _roleLabel.Text = RoleLabelFor(Role, edition);
         _marks = marks;
@@ -280,6 +283,12 @@ public sealed class ReaderPane : UserControl
         _rows = rows;
         _message.IsVisible = false;
         _list.ItemsSource = _rows;
+
+        // The list keeps its scroll offset through a change of items, so a
+        // new text opened as far down as the last one had been read: the
+        // Aeneid left at line 180 opened Leucippe and Clitophon in Book 2.
+        if (anotherText && _scroller != null) _scroller.Offset = new Vector(0, 0);
+
         _count.Text = $"{_rows.Count:N0} passages";
         UpdateReference();
     }

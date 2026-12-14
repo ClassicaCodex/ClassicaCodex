@@ -270,11 +270,12 @@ public sealed class WordStudyWindow : FeatureWindow
         var headwordsPane = ToolPane.Build("DICTIONARY HEADWORDS", ToolPane.Overlay(_headwordList, _headwordMessage));
         var definitionPane = ToolPane.Build("DEFINITION", _definitionScroller);
         var formsPane = ToolPane.Build("ATTESTED FORMS", new ScrollViewer { Content = _forms });
+        var occurrencesFooter = new StackPanel { Spacing = 2, Children = { _statusLabel } };
         var occurrencesPane = ToolPane.Build(
             "OCCURRENCES · DOUBLE-CLICK TO JUMP",
             ToolPane.Overlay(_occurrenceList, _occurrenceMessage),
             scopeRow,
-            _statusLabel);
+            occurrencesFooter);
 
         var middle = new Grid { RowDefinitions = new RowDefinitions("150,12,*,12,150") };
         Grid.SetRow(definitionPane, 2);
@@ -334,6 +335,15 @@ public sealed class WordStudyWindow : FeatureWindow
                 columns.Children.Insert(0, wordsPane);
                 columns.Children.Add(occurrencesPane);
             }
+
+            // The occurrences header has room on a phone for its title and the
+            // button's icon, so what is being searched goes to the pane's foot.
+            ((Panel)_scopeLabel.Parent!).Children.Remove(_scopeLabel);
+            if (compact) occurrencesFooter.Children.Insert(0, _scopeLabel);
+            else scopeRow.Children.Insert(0, _scopeLabel);
+            _scopeLabel.Margin = compact ? default : new Thickness(0, 0, 10, 0);
+            ((StackPanel)scopeButton.Content!).Children[1].IsVisible = !compact;
+            ToolTip.SetTip(scopeButton, compact ? "Choose Texts…" : null);
 
             columns.IsVisible = !compact;
             columnScroller.IsVisible = compact;

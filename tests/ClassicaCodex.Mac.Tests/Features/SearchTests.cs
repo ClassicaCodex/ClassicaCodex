@@ -23,6 +23,25 @@ public class SearchTests
 {
     private const int AeneidWorkId = 65;
 
+    private const string LateMatch =
+        "Thereby the entire rottenness of the folly of the empire's ruler was then made plain, as they passed the Sirens.";
+
+    [Fact]
+    public void A_row_on_a_phone_starts_at_the_word_before_a_late_match()
+    {
+        // Short enough to be shown whole on a wide screen, where the match
+        // is on the first line, and on a phone past the row's second line.
+        Assert.Equal(LateMatch, ResultText.RowAround(LateMatch, LateMatch.IndexOf("Sirens", StringComparison.Ordinal)));
+        Assert.Equal("…as they passed the Sirens.", ResultText.PhoneRow(LateMatch, LateMatch.IndexOf("Sirens", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_row_on_a_phone_with_an_early_match_or_none_starts_at_the_beginning()
+    {
+        Assert.Equal(LateMatch, ResultText.PhoneRow(LateMatch, LateMatch.IndexOf("entire", StringComparison.Ordinal)));
+        Assert.Equal(LateMatch, ResultText.PhoneRow(LateMatch, -1));
+    }
+
     [AvaloniaFact]
     public async Task Finds_arma_in_the_Aeneid_and_jumps_to_it_in_the_reader()
     {

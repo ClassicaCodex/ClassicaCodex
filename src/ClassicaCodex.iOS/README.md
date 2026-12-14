@@ -1,11 +1,11 @@
-# Classica Codex for iPad: proof of concept
+# Classica Codex for iPad and iPhone
 
-This is the Mac front end running on an iPad. It is a test of whether a mobile
+This is the Mac front end running on an iPad or an iPhone. It is a test of whether a mobile
 version is practical, not a product. It has been tested in the simulator and
 installed on one real iPad.
 
 It holds almost no code of its own. `ClassicaCodex.iOS.csproj` compiles every
-file in `src/ClassicaCodex.Mac` where it is, so a change there reaches the iPad.
+file in `src/ClassicaCodex.Mac` where it is, so a change there reaches the iPad and the iPhone.
 What it adds is what a device with no windows needs:
 
 | File | What it does |
@@ -57,6 +57,45 @@ The Mac code knows about the iPad in a few places:
 - `SetupDataSourceCatalog.OnDevice`, which `MacDataFolder.OnDevice` reads and
   writes, leaves out Menota's Review & Import on an iPad. Download & Install does
   the whole step there, and a manuscript the app has no plan for is left out.
+
+## On an iPhone
+
+`UIDeviceFamily` in `Info.plist` lists the iPhone as well as the iPad. A build for
+an iPad-only version must take the iPhone out again and delete
+`obj/Release/net10.0-ios/ios-arm64/AppManifest.plist` first, because an
+incremental build keeps the one it made before.
+
+- `Shell/MainWindow.Phone.cs`, in this project, lays out the reader. Narrower than
+  700 points the library is a page of its own with Done, and the reader shows one
+  page at a time under an Original/Translation switch, with Bookmarks, Tags, Text
+  Size and Appearance under More. A large iPhone on its side is wider than that and
+  shows both pages. The same layout serves an iPad in a narrow Split View. The page
+  switched to opens where the other was, matched by citation in
+  `Shell/ReaderPageMatch.cs` in the Mac project, where the Mac tests reach it. A
+  title, heading or speaker's name stands for the passage below it, so the top of
+  one page opens the top of the other.
+- `Common/Compact.cs`, in the Mac project, holds the rule the tools follow: compact
+  on an iPhone at any width, and on an iPad narrower than 600 points. Search, Help,
+  Setup's choice, Choose Collections, Quick Start, Concordance, Word Study, Tags,
+  Compare Translations, Collate Editions, Create Translation, Translate It
+  Yourself, Export Passage, Alphabet, Timeline, Places Map, Myth Network and All
+  Tools rearrange for it.
+- The three that draw give the drawing the screen, and what sat in a column
+  beside it takes its place when tapped, with a way back: an author's works in
+  the Timeline, a place's passages in the Places Map, a tag's passages in the
+  Myth Network. The Timeline's names take 130 points rather than 220 and its
+  axis marks fewer years. The Places Map opens at three times the whole map on
+  the Aegean, keeps the kinds of place behind a button under the zoom buttons,
+  and keeps a place's objects behind a link so its passages have the room. The
+  Myth Network keeps its settings and legend behind a button beside Shapes.
+- Every other tool keeps its desktop layout and scrolls sideways, as on a small
+  iPad. That includes Stylometry and the research tools.
+- A drawing that runs into an exception leaves the whole screen undrawn, and the
+  app looks frozen, because the error handler marks the exception handled. A
+  hand-drawn chart must draw at any width: `Math.Clamp` throws when its upper
+  bound falls below its lower one, as it did in the Timeline on an iPhone.
+- `SystemWords.ForThisDevice` says iPhone and iOS on a phone where the text was
+  written for the iPad.
 
 ## Building it
 
@@ -189,6 +228,18 @@ Everything below was tested in the iPad simulator, against a full library of
   Hands now sets its transcriptions in the same Junicode, which a test checks; it
   has not been looked at on screen
 
+In the iPhone simulators, an iPhone 17 Pro with a small library and an iPhone 17
+Pro Max with the full one:
+
+- The reader in portrait, with the Original/Translation switch, and on its side
+  with both pages; the library as a page of its own
+- Search for a word across the whole library, every row showing the match
+- Word Study on a line of the Aeneid, with the metre, the Lewis & Short entry and
+  the occurrences, the page no wider than the screen
+- The Concordance, with the tapped line's source and citation below the results
+- Help, Setup's choice, Choose Collections, Export Passage, Alphabet and All Tools
+- The same windows on an 11-inch iPad, unchanged
+
 A sweep opens every window it can reach, in both orientations of an 11-inch iPad.
 It reached 79 of the 82 window classes with no crashes, and none took more than
 0.7 seconds. Controls under 30 points fell from 377 of 1,058 to under a tenth. The
@@ -214,8 +265,8 @@ repository.
   and Ptolemy's Cosmos open from the studio's site instead, so they need the
   internet. Harmony has no public page yet. When it has, add its address to
   `ProjectLinks` and pass it to the card, as `AntikytheraCard` does.
-- **An iPhone would need a new reader.** Two panes do not fit, and `UIDeviceFamily`
-  in `Info.plist` asks for iPad only for that reason.
+- **The widest tools scroll sideways on an iPhone.** Stylometry and the research
+  tools were built for a desktop window and work on a phone only by scrolling.
 - **Only an M4 iPad has run Setup.** A smaller iPad has less memory and a slower
   processor, and nobody has tried one.
 - **The downloads stay on the device after they are installed**, which leaves

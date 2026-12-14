@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using ClassicaCodex.Core;
 using ClassicaCodex.Data.Repositories;
 using ClassicaCodex.Mac.Common;
@@ -58,6 +59,25 @@ public sealed class PlacesMapWindow : FeatureWindow
     private readonly Button _zoomIn;
     private readonly Button _zoomOut;
     private readonly Button _zoomHome;
+    private readonly Border _mapSurface;
+    private readonly Border _side;
+    private readonly WrapPanel _kinds;
+    private readonly StackPanel _header;
+    private readonly TextBlock _objectsLabel;
+    private readonly Button _objectsToggle;
+
+    private bool _compact;
+    private bool _kindsOpen;
+    private bool _objectsOpen;
+    private int _objectCount;
+    private bool _openedOnAegean;
+
+    /// <summary>
+    /// How far in a phone's map opens. The whole map across a phone's width
+    /// puts a hundred and fifty cities in a strip a third of the screen high;
+    /// this much shows Italy to the Levant with room between Greek cities.
+    /// </summary>
+    internal const double PhoneZoom = 3;
 
     private readonly TagRepository _tagRepo = new();
     private readonly TextNodeRepository _textNodeRepo = new();
@@ -90,11 +110,13 @@ public sealed class PlacesMapWindow : FeatureWindow
         MinWidth = 920;
         MinHeight = 600;
 
+        const string introText =
+            "Click any place to search the library for it. Passages you have tagged are marked in the results. " +
+            "Pinch to zoom (or scroll, with a mouse wheel), drag or swipe with two fingers to pan, and " +
+            "double-click open sea to reset the view. Untick a kind below to thin the map out.";
         var intro = new TextBlock
         {
-            Text = "Click any place to search the library for it. Passages you have tagged are marked in the results. " +
-                   "Pinch to zoom (or scroll, with a mouse wheel), drag or swipe with two fingers to pan, and " +
-                   "double-click open sea to reset the view. Untick a kind below to thin the map out.",
+            Text = introText,
             Classes = { "muted" },
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 920,
@@ -106,6 +128,7 @@ public sealed class PlacesMapWindow : FeatureWindow
         // beside it: the map is the widest thing in the window, and taking
         // width from it to save one row of height is a poor trade.
         var kinds = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        _kinds = kinds;
         var showIcon = new PathIcon
         {
             Data = Glyphs.Get("Show"),
@@ -159,10 +182,12 @@ public sealed class PlacesMapWindow : FeatureWindow
         }
 
         var header = new StackPanel { Margin = new Thickness(22, 16, 22, 12) };
+        _header = header;
         header.Children.Add(intro);
         header.Children.Add(kinds);
 
         _canvas.PlaceClicked += marker => PendingLoad = ShowPlaceAsync(marker);
+        _canvas.SizeChanged += (_, _) => OpenOnAegean();
         _canvas.ViewChanged += UpdateZoomButtons;
         _canvas.AppearanceChanged += RecolourSwatches;
 
@@ -170,12 +195,23 @@ public sealed class PlacesMapWindow : FeatureWindow
         _zoomOut = ZoomButton("Minus", SystemWords.Say("Zoom out (⌘−)"), () => _canvas.ZoomBy(1 / 1.6));
         _zoomHome = ZoomButton("Home", SystemWords.Say("Show the whole map (⌘0)"), () => _canvas.ResetView());
 
+        // On a phone the kinds of place wait behind this, under the zoom
+        // buttons, so the map can have the screen.
+        var kindsButton = ZoomButton("Filter", "Kinds of place shown on the map", () =>
+        {
+            _kindsOpen = !_kindsOpen;
+            ShowKinds();
+        });
+        var kindsRule = new Border { Classes = { "rule" }, Margin = new Thickness(6, 0) };
+
         var zoomStack = new StackPanel();
         zoomStack.Children.Add(_zoomIn);
         zoomStack.Children.Add(new Border { Classes = { "rule" }, Margin = new Thickness(6, 0) });
         zoomStack.Children.Add(_zoomOut);
         zoomStack.Children.Add(new Border { Classes = { "rule" }, Margin = new Thickness(6, 0) });
         zoomStack.Children.Add(_zoomHome);
+        zoomStack.Children.Add(kindsRule);
+        zoomStack.Children.Add(kindsButton);
 
         var zoomPanel = new Border
         {
@@ -198,6 +234,7 @@ public sealed class PlacesMapWindow : FeatureWindow
         // The built-in shapes are a sketch, and say so where they are drawn -
         // the same caveat AncientWorldCoastline makes of itself: recognisable at
         // a glance, not something to measure a distance against.
+        TextBlock? coastText = null;
         if (NaturalEarthCoastline.Load() == null)
         {
             var coastNote = new Border
@@ -208,7 +245,7 @@ public sealed class PlacesMapWindow : FeatureWindow
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Opacity = 0.92,
-                Child = new TextBlock
+                Child = coastText = new TextBlock
                 {
                     Text = "Coastlines are a rough hand-drawn sketch - add World Map Data in Setup for the real ones.",
                     Classes = { "caption" },
@@ -221,6 +258,7 @@ public sealed class PlacesMapWindow : FeatureWindow
         }
 
         var mapSurface = new Border { Classes = { "page" }, Child = mapLayers };
+        _mapSurface = mapSurface;
 
         // The column beside the map: the place, what was found there, and the
         // passages that name it.
@@ -260,23 +298,50 @@ public sealed class PlacesMapWindow : FeatureWindow
         }, handledEventsToo: true);
         AttachPassageMenu();
 
+        var toMap = new Button
+        {
+            Classes = { "link" },
+            Content = "‹ Map",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(-8, -6, 0, 6),
+            IsVisible = false
+        };
+        toMap.Click += (_, _) => ShowPlace(false);
+
         var column = new Grid
         {
-            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto"),
+            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto"),
             Margin = new Thickness(18, 16, 18, 14)
         };
-        Row(column, _placeTitle, 0);
-        Row(column, _placeDetail, 1);
-        Row(column, new Border { Classes = { "rule" }, Margin = new Thickness(0, 14, 0, 12) }, 2);
-        Row(column, new TextBlock { Text = "OBJECTS FOUND HERE", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 8) }, 3);
-        Row(column, _artifactBrowser, 4);
-        Row(column, new Border { Classes = { "rule" }, Margin = new Thickness(0, 14, 0, 12) }, 5);
-        Row(column, new TextBlock { Text = "PASSAGES", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 6) }, 6);
-        Row(column, _resultsLabel, 7);
-        Row(column, _passageList, 8);
-        Row(column, _resultsStatus, 9);
+        Row(column, toMap, 0);
+        Row(column, _placeTitle, 1);
+        Row(column, _placeDetail, 2);
+        Row(column, new Border { Classes = { "rule" }, Margin = new Thickness(0, 14, 0, 12) }, 3);
+        // On a phone the objects wait behind a link, so the passages - what a
+        // tap on a place is mostly for - have the screen below the name.
+        _objectsLabel = new TextBlock { Text = "OBJECTS FOUND HERE", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 8) };
+        _objectsToggle = new Button
+        {
+            Classes = { "link" },
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, -4, 0, 4),
+            IsVisible = false
+        };
+        _objectsToggle.Click += (_, _) =>
+        {
+            _objectsOpen = !_objectsOpen;
+            ShowObjects();
+        };
+        Row(column, new StackPanel { Children = { _objectsLabel, _objectsToggle } }, 4);
+        Row(column, _artifactBrowser, 5);
+        Row(column, new Border { Classes = { "rule" }, Margin = new Thickness(0, 14, 0, 12) }, 6);
+        Row(column, new TextBlock { Text = "PASSAGES", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 6) }, 7);
+        Row(column, _resultsLabel, 8);
+        Row(column, _passageList, 9);
+        Row(column, _resultsStatus, 10);
 
         var side = new Border { Classes = { "page" }, Child = column, Width = 350 };
+        _side = side;
 
         var body = new Grid
         {
@@ -294,6 +359,32 @@ public sealed class PlacesMapWindow : FeatureWindow
         root.Children.Add(body);
         Content = root;
 
+        // On a phone the map has the whole width and nearly all the height:
+        // one line of instructions above it, the kinds of place behind a button
+        // under the zoom buttons, and a place's passages in the map's stead,
+        // with a way back, as an author's works are in the Timeline.
+        Compact.Follow(this, compact =>
+        {
+            _compact = compact;
+            intro.Text = compact ? "Tap a place to see the passages that name it. Pinch to zoom." : introText;
+            header.Margin = compact ? new Thickness(14, 10, 14, 10) : new Thickness(22, 16, 22, 12);
+            body.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,14,Auto");
+            Grid.SetColumn(side, compact ? 0 : 2);
+            side.Width = compact ? double.NaN : 350;
+            body.Margin = compact ? new Thickness(12, 0, 12, 12) : new Thickness(18, 0, 18, 18);
+            kindsButton.IsVisible = compact;
+            kindsRule.IsVisible = compact;
+            toMap.IsVisible = compact;
+            if (coastText != null) coastText.MaxWidth = compact ? 290 : 380;
+            ShowKinds();
+            ShowObjects();
+            ShowPlace(false);
+
+            // Not now: the map is still in its old column until the layout
+            // these changes start has run. Its next size is the phone's.
+            Dispatcher.UIThread.Post(OpenOnAegean, DispatcherPriority.Background);
+        });
+
         LoadPlaces();
 
         Opened += (_, _) =>
@@ -307,6 +398,50 @@ public sealed class PlacesMapWindow : FeatureWindow
 
     /// <summary>The map, for tests.</summary>
     internal MapCanvas Canvas => _canvas;
+
+    /// <summary>On a phone, whether the kinds of place are listed above the map; elsewhere they always are.</summary>
+    private void ShowKinds() => _kinds.IsVisible = !_compact || _kindsOpen;
+
+    /// <summary>
+    /// On a phone, where the map and a place's passages take turns, which of
+    /// them is showing. The line of instructions and the kinds of place are
+    /// the map's, and go with it.
+    /// </summary>
+    private void ShowPlace(bool place)
+    {
+        _mapSurface.IsVisible = !_compact || !place;
+        _header.IsVisible = !_compact || !place;
+        _side.IsVisible = !_compact || place;
+    }
+
+    /// <summary>On a phone, whether the objects found at the place are open; elsewhere they always are.</summary>
+    private void ShowObjects()
+    {
+        _objectsLabel.IsVisible = !_compact;
+        _objectsToggle.IsVisible = _compact;
+        _artifactBrowser.IsVisible = !_compact || _objectsOpen;
+        _objectsToggle.Content = _objectsOpen
+            ? "Hide the objects found here"
+            : _objectCount switch
+            {
+                0 => "No objects found here",
+                1 => "Show the object found here",
+                var n => $"Show the {n} objects found here"
+            };
+    }
+
+    /// <summary>
+    /// The first time a phone's map has a size, it opens on the Aegean, near
+    /// enough to tell one city from the next; the home button still shows the
+    /// whole map.
+    /// </summary>
+    private void OpenOnAegean()
+    {
+        if (!_compact || _openedOnAegean || _canvas.Bounds.Width <= 0) return;
+
+        _openedOnAegean = true;
+        _canvas.ShowAround(38, 23, PhoneZoom);
+    }
 
     internal ArtifactBrowser Artifacts => _artifactBrowser;
 
@@ -365,6 +500,7 @@ public sealed class PlacesMapWindow : FeatureWindow
     {
         var request = ++_request;
 
+        ShowPlace(true);
         _placeTitle.Text = marker.Name;
         _placeTitle.IsVisible = true;
         _placeDetail.Text = $"{KindSingular(marker.Kind)} · {Degrees(marker.Lat, "N", "S")}, {Degrees(marker.Lon, "E", "W")}";
@@ -400,6 +536,8 @@ public sealed class PlacesMapWindow : FeatureWindow
 
         _artifactBrowser.EmptyNote = _hasCatalogue == false ? ArtifactBrowser.MissingCatalogueNote : null;
         _artifactBrowser.LoadArtifacts(artifacts);
+        _objectCount = artifacts.Count;
+        ShowObjects();
     }
 
     /// <summary>

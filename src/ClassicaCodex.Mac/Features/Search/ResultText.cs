@@ -22,6 +22,24 @@ internal static class ResultText
     /// <summary>As much of a passage as a single result row shows.</summary>
     public const int RowLimit = 400;
 
+    /// <summary>How much of what precedes a match a row keeps.</summary>
+    public const int Lead = 60;
+
+    /// <summary>The longest row on a phone, and how much of what precedes a match it keeps.</summary>
+    public const int PhoneRowLimit = 140, PhoneLead = 24;
+
+    /// <summary>
+    /// A row on a phone, whose two lines hold about seventy characters. It
+    /// starts just before the match whatever the passage's length, because a
+    /// short passage shown whole can still put its match past the second line.
+    /// </summary>
+    public static string PhoneRow(string? text, int matchStart)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        if (matchStart <= PhoneLead || matchStart >= text.Length) return Row(text, PhoneRowLimit);
+        return RowAround(text, matchStart, Math.Min(PhoneRowLimit, text.Length - 1), PhoneLead);
+    }
+
     public static string Row(string? text, int limit = RowLimit)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
@@ -45,15 +63,22 @@ internal static class ResultText
     /// end with an ellipsis so it is clear the line was trimmed.
     /// </summary>
     /// <param name="matchStart">Where the match begins, or a negative number if there is none.</param>
-    public static string RowAround(string? text, int matchStart, int limit = RowLimit)
+    /// <param name="limit">How long a passage can be and still be shown whole.</param>
+    /// <param name="lead">How much of what precedes the match to keep.</param>
+    public static string RowAround(string? text, int matchStart, int limit = RowLimit, int lead = Lead)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
         if (text.Length <= limit) return text;
         if (matchStart < 0 || matchStart >= text.Length) return Row(text, limit);
 
-        // Enough lead-in to read the match in context, and the rest after it.
-        const int lead = 60;
+        // Enough lead-in to read the match in context, and the rest after it,
+        // starting at a word where there is one before the match.
         var start = Math.Max(0, matchStart - lead);
+        if (start > 0)
+        {
+            var space = text.IndexOf(' ', start, matchStart - start);
+            if (space >= 0) start = space + 1;
+        }
 
         // A match longer than the whole window would leave nothing to show;
         // the window still starts at the match so its opening is visible.

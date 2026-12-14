@@ -19,8 +19,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.skirnirstudios.classicacodex</ApplicationId>
     <ApplicationTitle>Classica Codex</ApplicationTitle>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
     <AppIcon>AppIcon</AppIcon>
 
     <!-- This workload asks for Xcode 27.1 exactly, and this Mac has 27.2. It

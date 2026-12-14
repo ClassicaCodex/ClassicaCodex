@@ -291,9 +291,11 @@ internal sealed class GraphCanvas : Control
         var scaleY = extent.Height / _layoutExtent.Height;
         foreach (var node in _nodes)
         {
+            // The upper bound never below the lower: Math.Clamp throws when it
+            // is, as it would on a canvas narrower than a node.
             node.Position = new Point(
-                Math.Clamp(node.Position.X * scaleX, node.Radius, extent.Width - node.Radius),
-                Math.Clamp(node.Position.Y * scaleY, node.Radius, extent.Height - node.Radius));
+                Math.Clamp(node.Position.X * scaleX, node.Radius, Math.Max(node.Radius, extent.Width - node.Radius)),
+                Math.Clamp(node.Position.Y * scaleY, node.Radius, Math.Max(node.Radius, extent.Height - node.Radius)));
         }
 
         _layoutExtent = extent;

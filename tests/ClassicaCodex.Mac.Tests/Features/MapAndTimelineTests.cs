@@ -304,6 +304,44 @@ public class MapAndTimelineTests
         }
     }
 
+    /// <summary>
+    /// A phone can give the timeline less width than its column of names. The
+    /// year labels were placed with Math.Clamp, which throws when its lower
+    /// bound passes its upper one, and an exception while drawing stops the
+    /// screen from updating at all: on an iPhone the Timeline froze as it
+    /// loaded. A phone also narrows the name column, so the years have room.
+    /// </summary>
+    [AvaloniaFact]
+    public void Timeline_draws_at_any_width_and_narrows_its_names_on_a_phone()
+    {
+        var canvas = new TimelineCanvas();
+        canvas.SetData(new List<TimelineCanvas.TimelineEntry>
+        {
+            new() { AuthorId = 1, Name = "Homer", StartYear = -750, EndYear = -700 },
+            new() { AuthorId = 2, Name = "P. Vergilius Maro (Virgil)", StartYear = -70, EndYear = -19 },
+            new() { AuthorId = 3, Name = "Augustine", StartYear = 354, EndYear = 430 }
+        });
+
+        var steps = new Dictionary<(double, int), int>();
+        foreach (var labelWidth in new[] { 220.0, 130.0 })
+        {
+            canvas.LabelWidth = labelWidth;
+            foreach (var width in new[] { 60, 200, 404, 1200 })
+            {
+                canvas.Measure(new Size(width, 400));
+                canvas.Arrange(new Rect(0, 0, width, 400));
+                using var bitmap = new RenderTargetBitmap(new PixelSize(width, 400), new Vector(96, 96));
+                bitmap.Render(canvas);
+                steps[(labelWidth, width)] = canvas.ChooseAxisStep();
+            }
+        }
+
+        Assert.Equal(65, canvas.RowCentreOf(canvas.Entries[0]).X);
+
+        // A phone's width marks fewer years, so their labels don't run together.
+        Assert.True(steps[(130, 404)] > steps[(220, 1200)], $"{steps[(130, 404)]} on a phone, {steps[(220, 1200)]} on a Mac");
+    }
+
     [AvaloniaFact]
     public async Task Timeline_lists_a_shorter_author_after_a_longer_one()
     {
