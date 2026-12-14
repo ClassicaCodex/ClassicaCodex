@@ -147,7 +147,8 @@ public sealed class PassageExportWindow : FeatureWindow
             if (_entireWorkMode.IsChecked == true) await RefreshPreviewAsync();
         };
 
-        var firstScopeRow = new StackPanel { Orientation = Orientation.Horizontal };
+        // Wraps, so on a phone "From here to end of work" goes under the count.
+        var firstScopeRow = new WrapPanel { Orientation = Orientation.Horizontal };
         firstScopeRow.Children.Add(_lineCountMode);
         firstScopeRow.Children.Add(_lineCount);
         firstScopeRow.Children.Add(_toEndMode);

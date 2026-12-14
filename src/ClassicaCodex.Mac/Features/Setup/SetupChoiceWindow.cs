@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ClassicaCodex.Mac.Common;
+using ClassicaCodex.Mac.Platform;
 
 namespace ClassicaCodex.Mac.Features.Setup;
 
@@ -69,7 +70,9 @@ public sealed class SetupChoiceWindow : Window
             SetupMode.QuickStart);
         quick.IsDefault = onDevice;
 
-        var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
+        // A phone's card is too narrow for two side by side, so they stack.
+        var phone = SystemWords.OnPhone;
+        var cards = new StackPanel { Orientation = phone ? Orientation.Vertical : Orientation.Horizontal, Spacing = phone ? 10 : 14 };
         if (onDevice) cards.Children.Add(quick);
         cards.Children.Add(_guided);
         if (!onDevice) cards.Children.Add(_advanced);
@@ -77,11 +80,11 @@ public sealed class SetupChoiceWindow : Window
         var cancel = new Button { HorizontalContentAlignment = HorizontalAlignment.Center, Content = "Cancel", MinWidth = 90, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
         cancel.Click += (_, _) => Close();
 
-        var layout = new StackPanel { Margin = new Thickness(26, 22, 26, 18), Spacing = 14 };
-        layout.Children.Add(new TextBlock { Text = "How would you like to set things up?", Classes = { "h1" } });
+        var layout = new StackPanel { Margin = phone ? new Thickness(20, 18, 20, 16) : new Thickness(26, 22, 26, 18), Spacing = 14 };
+        layout.Children.Add(new TextBlock { Text = "How would you like to set things up?", Classes = { "h1" }, TextWrapping = TextWrapping.Wrap });
         layout.Children.Add(new Border { MaxWidth = 594, HorizontalAlignment = HorizontalAlignment.Left, Child = SetupLook.Text(
             onDevice
-                ? "Everything comes from its original open source, and is downloaded to this iPad."
+                ? SystemWords.ForThisDevice("Everything comes from its original open source, and is downloaded to this iPad.")
                 : libraryIsEmpty
                 ? "Your library is empty, so Guided Setup is the place to start: it begins with where the library and the downloads go, then takes the collections one at a time."
                 : "Your library already has texts in it. Either way shows what is installed and what is still to come, and installs nothing until you press its button.",
@@ -144,8 +147,9 @@ public sealed class SetupChoiceWindow : Window
         {
             Classes = { "tile" },
             Content = content,
-            Width = 290,
-            MinHeight = 210,
+            Width = SystemWords.OnPhone ? double.NaN : 290,
+            MinHeight = SystemWords.OnPhone ? 0 : 210,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(18, 16),
             VerticalContentAlignment = VerticalAlignment.Top
         };

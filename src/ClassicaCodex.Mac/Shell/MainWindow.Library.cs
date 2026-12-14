@@ -1,6 +1,7 @@
 using ClassicaCodex.Data;
 using ClassicaCodex.Mac.Common;
 using ClassicaCodex.Mac.Features.Setup;
+using ClassicaCodex.Mac.Platform;
 
 namespace ClassicaCodex.Mac.Shell;
 
@@ -110,11 +111,11 @@ public partial class MainWindow
         while (true)
         {
             var choice = await Alert.Show(this, "Couldn't open your library",
-                $"Your library couldn't be opened:\n\n{error.Message}\n\n"
+                SystemWords.ForThisDevice($"Your library couldn't be opened:\n\n{error.Message}\n\n"
                 + "If this iPad is short of space, free some and choose Try Again.\n\n"
                 + "Otherwise Classica Codex can set this library aside and start a new one. The old one isn't "
                 + "deleted: it stays in the Files app, under On My iPad > Classica Codex. Its bookmarks and notes "
-                + "stay in it, and won't be in the new library.",
+                + "stay in it, and won't be in the new library."),
                 AlertKind.Warning, "Not Now", "Set It Aside", "Try Again");
 
             if (choice == 2)

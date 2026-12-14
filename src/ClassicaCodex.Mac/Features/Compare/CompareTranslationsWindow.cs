@@ -143,13 +143,35 @@ internal sealed class CompareTranslationsWindow : FeatureWindow
         var right = new Grid();
         right.Children.Add(_columnsScroller);
         right.Children.Add(_placeholder);
-        var page = new Border { Classes = { "page" }, Child = right, Margin = new Thickness(16, 0, 0, 0) };
+        var page = new Border { Classes = { "page" }, Child = right };
 
-        var layout = new DockPanel { Margin = new Thickness(18, 16) };
-        DockPanel.SetDock(left, Dock.Left);
+        // On a phone the choosing and the comparing take turns, with a way
+        // back to the choice above the columns.
+        var toChoice = new Button { Classes = { "link" }, Content = "‹ Choose Translations", Margin = new Thickness(0, 0, 0, 8), IsVisible = false };
+        toChoice.Click += (_, _) => ShowColumns(false);
+        DockPanel.SetDock(toChoice, Dock.Top);
+        var pageArea = new DockPanel { Margin = new Thickness(16, 0, 0, 0), Children = { toChoice, page } };
+
+        var layout = new Grid { Margin = new Thickness(18, 16), ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        Grid.SetColumn(pageArea, 1);
         layout.Children.Add(left);
-        layout.Children.Add(page);
+        layout.Children.Add(pageArea);
         Content = layout;
+
+        _chooser = left;
+        _comparison = pageArea;
+        Compact.Follow(this, compact =>
+        {
+            _compact = compact;
+            layout.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "Auto,*");
+            Grid.SetColumn(pageArea, compact ? 0 : 1);
+            left.Width = compact ? double.NaN : 280;
+            pageArea.Margin = compact ? default : new Thickness(16, 0, 0, 0);
+            toChoice.IsVisible = compact;
+            layout.Margin = compact ? new Thickness(12, 10) : new Thickness(18, 16);
+            ShowColumns(false);
+            FitColumns();
+        });
 
         KeyDown += async (_, e) =>
         {
@@ -175,6 +197,18 @@ internal sealed class CompareTranslationsWindow : FeatureWindow
 
     /// <summary>The translations of the chosen work have been read and their boxes drawn.</summary>
     internal Task? TranslationsTask { get; private set; }
+
+    private bool _compact;
+    private Control? _chooser;
+    private Control? _comparison;
+
+    /// <summary>Where the choosing and the comparing take turns, which of them is showing.</summary>
+    private void ShowColumns(bool columns)
+    {
+        if (_chooser == null || _comparison == null) return;
+        _chooser.IsVisible = !_compact || !columns;
+        _comparison.IsVisible = !_compact || columns;
+    }
 
     private static void AddRow(Grid grid, Control control, int row)
     {
@@ -312,6 +346,7 @@ internal sealed class CompareTranslationsWindow : FeatureWindow
             _columnsGrid.Children.Clear();
             _columnsGrid.ColumnDefinitions.Clear();
             _placeholder.IsVisible = false;
+            ShowColumns(true);
 
             var work = _workList.SelectedItem as WorkChoice;
 
@@ -369,12 +404,13 @@ internal sealed class CompareTranslationsWindow : FeatureWindow
         if (count == 0) return;
 
         var available = _columnsScroller.Bounds.Width;
-        var scrolls = available > 0 && available / count < MinimumColumnWidth;
+        var minimum = _compact ? 170 : MinimumColumnWidth;
+        var scrolls = available > 0 && available / count < minimum;
 
         foreach (var definition in _columnsGrid.ColumnDefinitions)
-            definition.Width = scrolls ? new GridLength(MinimumColumnWidth) : GridLength.Star;
+            definition.Width = scrolls ? new GridLength(minimum) : GridLength.Star;
 
-        _columnsGrid.Width = scrolls ? MinimumColumnWidth * count : double.NaN;
+        _columnsGrid.Width = scrolls ? minimum * count : double.NaN;
 
         // Sideways scrolling off whenever the columns fit. A viewer that may
         // scroll sideways measures its content as infinitely wide, and star

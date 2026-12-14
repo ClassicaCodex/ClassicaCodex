@@ -498,12 +498,22 @@ public sealed class TranslationWorkbenchWindow : FeatureWindow
         var footer = new Border { Child = footerDock, Padding = new Thickness(20, 12), BorderThickness = new Thickness(0, 1, 0, 0) };
         footer.Bind(Border.BorderBrushProperty, footer.GetResourceObservable("Cc.Rule"));
 
+        // The body, or on a phone one column with the same parts in it.
+        var column = new StackPanel { Spacing = 14, Margin = new Thickness(12, 12, 12, 16) };
+        var columnScroller = new ScrollViewer
+        {
+            Content = column,
+            IsVisible = false,
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+        };
+        var bodyHost = new Panel { Children = { body, columnScroller } };
+
         var root = new DockPanel();
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(header);
         root.Children.Add(footer);
-        root.Children.Add(body);
+        root.Children.Add(bodyHost);
 
         // Escape stays with the text box rather than closing the window: it
         // is where the hands are, and a half-written passage should not be
@@ -515,6 +525,71 @@ public sealed class TranslationWorkbenchWindow : FeatureWindow
         };
 
         Content = root;
+
+        // A phone's arrangement: the passage, your translation, then the
+        // words and what they are, one under the other in a column that
+        // scrolls, with Previous and Next kept on screen. Save and Close
+        // goes, because the page's own Back saves and closes. See Compact.
+        Compact.Follow(this, compact =>
+        {
+            if (compact != ReferenceEquals(passageHeader.Parent, column))
+            {
+                foreach (var part in new Control[] { passageHeader, sourcePage, right, lookupGrid })
+                    ((Panel)part.Parent!).Children.Remove(part);
+
+                if (compact)
+                {
+                    column.Children.AddRange(new Control[] { passageHeader, sourcePage, right, lookupGrid });
+                }
+                else
+                {
+                    left.Children.AddRange(new Control[] { passageHeader, sourcePage, lookupGrid });
+                    body.Children.Add(right);
+                }
+            }
+
+            body.IsVisible = !compact;
+            columnScroller.IsVisible = compact;
+
+            headerGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,Auto");
+            headerGrid.RowDefinitions = new RowDefinitions(compact ? "Auto,Auto" : "Auto");
+            Grid.SetColumn(gotoRow, compact ? 0 : 1);
+            Grid.SetRow(gotoRow, compact ? 1 : 0);
+            gotoRow.Margin = compact ? new Thickness(0, 8, 0, 0) : default;
+            _gotoBox.Width = compact ? 260 : 320;
+            header.Padding = compact ? new Thickness(12, 8) : new Thickness(20, 12);
+
+            DockPanel.SetDock(passageTools, compact ? Dock.Bottom : Dock.Right);
+            passageTools.Margin = compact ? new Thickness(0, 6, 0, 0) : default;
+
+            lookupGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "210,12,*");
+            lookupGrid.RowDefinitions = new RowDefinitions(compact ? "Auto,Auto,Auto,Auto" : "Auto,*");
+            Grid.SetColumn(referenceHeader, compact ? 0 : 2);
+            Grid.SetColumn(referencePage, compact ? 0 : 2);
+            Grid.SetRow(referenceHeader, compact ? 2 : 0);
+            Grid.SetRow(referencePage, compact ? 3 : 1);
+            referenceHeader.Margin = new Thickness(2, compact ? 14 : 0, 0, 6);
+            wordsPage.Height = compact ? 190 : double.NaN;
+            referencePage.MinHeight = compact ? 160 : 0;
+            _myTranslation.MinHeight = compact ? 150 : 0;
+
+            DockPanel.SetDock(navigation, compact ? Dock.Top : Dock.Left);
+            closeButton.IsVisible = !compact;
+            _previousButton.MinWidth = compact ? 0 : 104;
+            _statusLabel.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(16, 0);
+            footer.Padding = compact ? new Thickness(12, 8) : new Thickness(20, 12);
+        });
+
+        // With the keyboard up the column is half as tall, and the box being
+        // written in has to stay in it.
+        void KeepTranslationInView()
+        {
+            if (columnScroller.IsVisible && _myTranslation.IsFocused)
+                Dispatcher.UIThread.Post(() => _myTranslation.BringIntoView(), DispatcherPriority.Background);
+        }
+
+        _myTranslation.GotFocus += (_, _) => KeepTranslationInView();
+        columnScroller.SizeChanged += (_, _) => KeepTranslationInView();
 
         // Tunnelling, so the chords reach the window before the translation
         // box - a multiline box would otherwise take ⌘Return as a new line.

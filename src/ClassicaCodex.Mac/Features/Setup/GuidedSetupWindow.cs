@@ -266,8 +266,15 @@ public sealed class GuidedSetupWindow : FeatureWindow
         var navHost = new Border { Child = nav, BorderThickness = new Thickness(0, 1, 0, 0) };
         navHost.Bind(Border.BorderBrushProperty, navHost.GetResourceObservable("Cc.Rule"));
 
+        // On a phone the steps and the step showing take turns, as Help's
+        // topics and articles do: the step first, and the list a tap away.
+        var allSteps = new Button { Classes = { "link" }, Content = "‹ All Steps", Margin = new Thickness(16, 10, 16, 0), IsVisible = false };
+        allSteps.Click += (_, _) => ShowStepList(true);
+        DockPanel.SetDock(allSteps, Dock.Top);
+
         var right = new DockPanel();
         DockPanel.SetDock(navHost, Dock.Bottom);
+        right.Children.Add(allSteps);
         right.Children.Add(navHost);
         right.Children.Add(pages);
         right.Bind(Panel.BackgroundProperty, right.GetResourceObservable("Cc.Page"));
@@ -276,7 +283,33 @@ public sealed class GuidedSetupWindow : FeatureWindow
         Grid.SetColumn(right, 1);
         root.Children.Add(sidebarHost);
         root.Children.Add(right);
+
+        _stepsHost = sidebarHost;
+        _stepHost = right;
+        Compact.Follow(this, compact =>
+        {
+            _compact = compact;
+            root.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "268,*");
+            Grid.SetColumn(right, compact ? 0 : 1);
+            sidebarHost.BorderThickness = compact ? default : new Thickness(0, 0, 1, 0);
+            allSteps.IsVisible = compact;
+            pages.Margin = compact ? new Thickness(18, 12, 18, 10) : new Thickness(40, 30, 40, 18);
+            nav.Margin = compact ? new Thickness(14, 8, 14, 10) : new Thickness(24, 12, 24, 14);
+            ShowStepList(false);
+        });
         return root;
+    }
+
+    private bool _compact;
+    private Control? _stepsHost;
+    private Control? _stepHost;
+
+    /// <summary>Where the steps and the step take turns, which of them is showing.</summary>
+    private void ShowStepList(bool list)
+    {
+        if (_stepsHost == null || _stepHost == null) return;
+        _stepsHost.IsVisible = !_compact || list;
+        _stepHost.IsVisible = !_compact || !list;
     }
 
     private static Control BuildWelcomePage()
@@ -301,7 +334,8 @@ public sealed class GuidedSetupWindow : FeatureWindow
         });
         stack.Children.Add(new TextBlock
         {
-            Text = "Each step on the left does one thing, with a plain explanation of what it's for and why it's worth waiting for.",
+            Text = (SystemWords.OnPhone ? "Each step under All Steps" : "Each step on the left")
+                   + " does one thing, with a plain explanation of what it's for and why it's worth waiting for.",
             TextWrapping = TextWrapping.Wrap,
             FontSize = 13.5,
             LineHeight = 21
@@ -397,7 +431,8 @@ public sealed class GuidedSetupWindow : FeatureWindow
         _readinessRow.Children.Add(_readinessMark);
         _readinessRow.Children.Add(_readinessLabel);
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 6, 0, 0) };
+        // Wraps, so a long label and its neighbour share a phone's width as two rows.
+        var buttons = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 12, LineSpacing = 8, Margin = new Thickness(0, 6, 0, 0) };
         buttons.Children.Add(_actionButton);
         buttons.Children.Add(_secondaryButton);
 
@@ -465,7 +500,7 @@ public sealed class GuidedSetupWindow : FeatureWindow
                 Classes = { "toolbar" },
                 Content = row,
                 Height = double.NaN,
-                MinHeight = 30,
+                MinHeight = SystemWords.OnPhone ? 44 : 30,
                 Padding = new Thickness(8, 5),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch
@@ -476,7 +511,11 @@ public sealed class GuidedSetupWindow : FeatureWindow
             button.IsVisible = !MacDataFolder.OnDevice || step is not (DatabaseStepIndex or DataFolderStepIndex);
 
             var target = step;
-            button.Click += async (_, _) => await GoToStepAsync(target);
+            button.Click += async (_, _) =>
+            {
+                ShowStepList(false);
+                await GoToStepAsync(target);
+            };
 
             _stepRows.Add((button, mark));
             _stepList.Children.Add(button);

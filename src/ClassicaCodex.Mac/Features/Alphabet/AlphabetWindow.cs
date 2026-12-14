@@ -74,7 +74,22 @@ public sealed class AlphabetWindow : FeatureWindow
         Content = _scroller;
 
         ShowLanguage(languageCode);
+
+        // On a phone the switch goes under the heading, and the letter table
+        // gives the sounds more of the width.
+        Compact.Follow(this, compact =>
+        {
+            _compact = compact;
+            DockPanel.SetDock(segment, compact ? Dock.Bottom : Dock.Right);
+            segment.HorizontalAlignment = compact ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+            segment.Margin = compact ? new Thickness(0, 10, 0, 4) : default;
+            _title.TextWrapping = compact ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            column.Margin = compact ? new Thickness(16, 14, 16, 24) : new Thickness(28, 22, 28, 28);
+            ShowLanguage(Language);
+        });
     }
+
+    private bool _compact;
 
     /// <summary>"grc", "lat" or anything else - the language whose reference is showing.</summary>
     internal string Language { get; private set; } = string.Empty;
@@ -167,7 +182,7 @@ public sealed class AlphabetWindow : FeatureWindow
             ("Ω", "ω", "omega", "o, long as in bone")
         };
 
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("64,84,104,*") };
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions(_compact ? "48,48,84,*" : "64,84,104,*") };
         AddHeaderRow(table, "UPPER", "LOWER", "NAME", "ROUGHLY");
         foreach (var (upper, lower, name, sound) in letters)
         {

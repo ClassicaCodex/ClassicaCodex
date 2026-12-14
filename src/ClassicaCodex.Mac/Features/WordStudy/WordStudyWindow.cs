@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -295,11 +296,51 @@ public sealed class WordStudyWindow : FeatureWindow
         columns.Children.Add(rightSplitter);
         columns.Children.Add(occurrencesPane);
 
+        // On a phone the panes are one column, read downwards, each a fixed
+        // height so the page scrolls rather than squeezing them all to fit.
+        var column = new StackPanel { Spacing = 12 };
+        var columnScroller = new ScrollViewer { Content = column, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, IsVisible = false };
+
         var layout = new DockPanel { Margin = new Thickness(18, 16, 18, 18) };
         DockPanel.SetDock(header, Dock.Top);
         layout.Children.Add(header);
-        layout.Children.Add(columns);
+        layout.Children.Add(new Panel { Children = { columns, columnScroller } });
         Content = layout;
+
+        var stacked = new (Control Pane, double Height)[]
+        {
+            (wordsPane, 170), (headwordsPane, 150), (definitionPane, 320), (formsPane, 150), (occurrencesPane, 380)
+        };
+        Compact.Follow(this, compact =>
+        {
+            if (compact == ReferenceEquals(wordsPane.Parent, column)) return;
+
+            foreach (var (pane, _) in stacked) ((Panel)pane.Parent!).Children.Remove(pane);
+
+            if (compact)
+            {
+                foreach (var (pane, height) in stacked)
+                {
+                    pane.Height = height;
+                    column.Children.Add(pane);
+                }
+            }
+            else
+            {
+                foreach (var (pane, _) in stacked) pane.Height = double.NaN;
+                middle.Children.Add(headwordsPane);
+                middle.Children.Add(definitionPane);
+                middle.Children.Add(formsPane);
+                columns.Children.Insert(0, wordsPane);
+                columns.Children.Add(occurrencesPane);
+            }
+
+            columns.IsVisible = !compact;
+            columnScroller.IsVisible = compact;
+            DockPanel.SetDock(_metreLegend, compact ? Dock.Bottom : Dock.Right);
+            _metreLegend.Margin = compact ? new Thickness(0, 6, 0, 0) : new Thickness(14, 0, 0, 0);
+            layout.Margin = compact ? new Thickness(12, 10, 12, 12) : new Thickness(18, 16, 18, 18);
+        });
 
         PopulateWords(sourceNode.Text);
         RefreshScopeLabel();

@@ -127,6 +127,17 @@ public class DeviceTests
         Assert.Equal(phone, SystemWords.ForPhone(SystemWords.ForDevice(mac)));
 
     [Theory]
+    [InlineData("Not on iPad yet", "Not on iPhone yet")]
+    [InlineData("it stays in the Files app, under On My iPad > Classica Codex.", "it stays in the Files app, under On My iPhone > Classica Codex.")]
+    [InlineData("iPadOS pauses an app that is switched away from.", "iOS pauses an app that is switched away from.")]
+    public void Text_written_for_the_iPad_names_the_iPhone_only_on_a_phone(string device, string phone)
+    {
+        Assert.False(SystemWords.OnPhone);
+        Assert.Equal(device, SystemWords.ForThisDevice(device));
+        Assert.Equal(phone, SystemWords.ForPhone(device));
+    }
+
+    [Theory]
     [InlineData("PASSAGES · DOUBLE-CLICK TO JUMP", "PASSAGES · DOUBLE-TAP TO JUMP")]
     [InlineData("Type a word and press Return. Double-click a result to open it in the reader.", "Type a word and press Return. Double-tap a result to open it in the reader.")]
     [InlineData("No tags yet - right-click a line in the reader to add one.", "No tags yet - touch and hold a line in the reader to add one.")]

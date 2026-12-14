@@ -373,9 +373,9 @@ public sealed class SettingsWindow : FeatureWindow
         if (string.IsNullOrEmpty(key) || key == saved) return true;
 
         var allowed = await Alert.Confirm(this, $"Allow Classica Codex to use {company}?",
-            $"When you press a button that uses AI, this app sends what that button needs to {company}, {who}: the "
+            SystemWords.ForThisDevice($"When you press a button that uses AI, this app sends what that button needs to {company}, {who}: the "
             + "passage or word in question, and for the research tools, your research notes. It goes from this iPad "
-            + $"on your own key, and nothing is sent until you press such a button.{caveat}",
+            + $"on your own key, and nothing is sent until you press such a button.{caveat}"),
             confirm: "Allow", cancel: "Don't Allow");
 
         if (!allowed) box.Text = saved ?? string.Empty;

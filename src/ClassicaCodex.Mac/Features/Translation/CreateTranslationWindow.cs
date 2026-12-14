@@ -196,6 +196,48 @@ public sealed class CreateTranslationWindow : FeatureWindow
         root.Children.Add(columns);
         Content = root;
 
+        // On a phone the translation goes under the original rather than
+        // beside it, Translate takes a row of its own, and the page's Back
+        // does what Close does.
+        Compact.Follow(this, compact =>
+        {
+            columns.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,16,*");
+            columns.RowDefinitions = new RowDefinitions(compact ? "Auto,*,Auto,*" : "Auto,*");
+            Grid.SetColumn(_translatedHeader, compact ? 0 : 2);
+            Grid.SetRow(_translatedHeader, compact ? 2 : 0);
+            Grid.SetColumn(translatedPage, compact ? 0 : 2);
+            Grid.SetRow(translatedPage, compact ? 3 : 1);
+            _translatedHeader.Margin = new Thickness(2, compact ? 12 : 0, 0, 6);
+
+            footer.Children.Clear();
+            left.Children.Remove(_translate);
+            if (compact)
+            {
+                DockPanel.SetDock(_translate, Dock.Top);
+                footer.Children.Add(_translate);
+            }
+            else
+            {
+                left.Children.Insert(0, _translate);
+            }
+            footer.Children.Add(left);
+            footer.Children.Add(close);
+            footer.Children.Add(_status);
+            _translate.MinWidth = compact ? 0 : 290;
+            _translate.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+            _translate.Margin = compact ? new Thickness(0, 0, 0, 8) : default;
+            close.IsVisible = !compact;
+            _status.Margin = compact ? new Thickness(12, 0, 0, 0) : new Thickness(14, 0);
+
+            DockPanel.SetDock(_startFresh, compact ? Dock.Bottom : Dock.Right);
+            _startFresh.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(12, 0, 0, 0);
+            _startFresh.HorizontalAlignment = compact ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+
+            columns.Margin = new Thickness(0, compact ? 10 : 14, 0, 0);
+            footer.Margin = new Thickness(0, compact ? 10 : 14, 0, 0);
+            root.Margin = compact ? new Thickness(12, 10, 12, 10) : new Thickness(22, 18, 22, 18);
+        });
+
         Opened += async (_, _) => await LoadSourceAndCheckForResumeAsync();
         Closed += (_, _) => _cancellation?.Cancel();
     }

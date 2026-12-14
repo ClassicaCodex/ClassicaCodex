@@ -1,4 +1,5 @@
 using ClassicaCodex.Mac.Features.Setup;
+using ClassicaCodex.Mac.Platform;
 
 namespace ClassicaCodex.Mac.Features.Instruments;
 
@@ -37,7 +38,7 @@ internal sealed class HarmonicsCard : InstrumentCard
             "Couldn't open it: ")
     {
         if (MacDataFolder.OnDevice)
-            Muted("This instrument is not on iPad yet. The rest of this page describes it as it runs on a computer.");
+            Muted(SystemWords.ForThisDevice("This instrument is not on iPad yet. The rest of this page describes it as it runs on a computer."));
 
         // ---- the caution, before the description ---------------------------
         Caution("This one makes sound.");

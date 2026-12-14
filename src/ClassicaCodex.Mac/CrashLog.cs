@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using ClassicaCodex.Data;
 using ClassicaCodex.Mac.Common;
+using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.UI;
 
 namespace ClassicaCodex.Mac;
@@ -138,7 +139,7 @@ public static class CrashLog
     private static string SystemName =>
         OperatingSystem.IsWindows() ? "Avalonia on Windows"
         : OperatingSystem.IsLinux() ? "Linux"
-        : OperatingSystem.IsIOS() ? "iPad"
+        : OperatingSystem.IsIOS() ? (SystemWords.OnPhone ? "iPhone" : "iPad")
         : "Mac";
 
     public static void Write(Exception ex, string context)

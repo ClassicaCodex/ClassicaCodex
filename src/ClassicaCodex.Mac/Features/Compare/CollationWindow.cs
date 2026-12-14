@@ -178,6 +178,41 @@ internal sealed class CollationWindow : FeatureWindow
         layout.Children.Add(split);
         Content = layout;
 
+        // On a phone the table keeps only where and how the editions differ,
+        // and the two texts of the row tapped are read underneath, one above
+        // the other, instead of in columns a word wide.
+        var detailLeft = detail.Children[0];
+        var detailRight = detail.Children[1];
+        var exportWide = _exportButton.Content;
+        Compact.Follow(this, compact =>
+        {
+            controls.ColumnDefinitions = new ColumnDefinitions(compact ? "Auto,*,Auto" : "Auto,*,Auto,Auto,Auto");
+            controls.RowDefinitions = new RowDefinitions(compact ? "Auto,Auto" : "Auto");
+            Grid.SetColumnSpan(_pairBox, compact ? 2 : 1);
+            Place(showLabel, compact ? 1 : 0, compact ? 0 : 2);
+            Place(_showBox, compact ? 1 : 0, compact ? 1 : 3);
+            Place(_exportButton, compact ? 1 : 0, compact ? 2 : 4);
+            showLabel.Margin = compact ? new Thickness(0, 8, 8, 0) : new Thickness(16, 0, 8, 0);
+            _showBox.Width = compact ? double.NaN : 230;
+            _showBox.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+            _showBox.Margin = compact ? new Thickness(0, 8, 0, 0) : default;
+            _exportButton.Margin = compact ? new Thickness(8, 8, 0, 0) : new Thickness(14, 0, 0, 0);
+            _exportButton.Content = compact ? Glyphs.Icon("Export", 16) : exportWide;
+
+            _rows.Columns[1].Width = compact ? new DataGridLength(1, DataGridLengthUnitType.Star) : new DataGridLength(134);
+            _rows.Columns[2].IsVisible = !compact;
+            _rows.Columns[3].IsVisible = !compact;
+
+            detail.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,14,*");
+            detail.RowDefinitions = new RowDefinitions(compact ? "*,10,*" : "*");
+            Place(detailLeft, 0, 0);
+            Place(detailRight, compact ? 2 : 0, compact ? 0 : 2);
+            split.RowDefinitions[0].Height = new GridLength(compact ? 2 : 3, GridUnitType.Star);
+            split.RowDefinitions[2].Height = new GridLength(compact ? 3 : 2, GridUnitType.Star);
+
+            layout.Margin = compact ? new Thickness(12, 10, 12, 12) : new Thickness(20, 16, 20, 18);
+        });
+
         Opened += (_, _) => LoadTask = LoadPairsAsync();
     }
 
@@ -208,6 +243,12 @@ internal sealed class CollationWindow : FeatureWindow
 
     private static TextBlock Label(string text) =>
         new() { Text = text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+
+    private static void Place(Control control, int row, int column)
+    {
+        Grid.SetRow(control, row);
+        Grid.SetColumn(control, column);
+    }
 
     private static void AddCell(Grid grid, Control control, int column)
     {

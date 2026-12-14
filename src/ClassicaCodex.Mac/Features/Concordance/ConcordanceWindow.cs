@@ -175,13 +175,14 @@ public sealed class ConcordanceWindow : FeatureWindow
             CellTemplate = ContextCell(nameof(KwicRow.DisplayRight), TextAlignment.Left, TextTrimming.CharacterEllipsis),
             SortMemberPath = nameof(KwicRow.Right)
         });
-        _resultsGrid.Columns.Add(new DataGridTemplateColumn
+        var sourceColumn = new DataGridTemplateColumn
         {
             Header = "Source",
             Width = new DataGridLength(230),
             CellTemplate = SourceCell(),
             SortMemberPath = nameof(KwicRow.Source)
-        });
+        };
+        _resultsGrid.Columns.Add(sourceColumn);
 
         _resultsGrid.DoubleTapped += async (_, e) =>
         {
@@ -235,11 +236,58 @@ public sealed class ConcordanceWindow : FeatureWindow
         body.Children.Add(_resultsGrid);
         body.Children.Add(_emptyState);
 
+        // On a phone the source column gives its room to the contexts, and
+        // the line tapped says where it is from underneath instead.
+        var selectedSource = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 8, 2, 0), IsVisible = false };
+        _resultsGrid.SelectionChanged += (_, _) => selectedSource.Text = _resultsGrid.SelectedItem is KwicRow row
+            ? $"{row.Source} {row.Citation}. Double-tap to open it in the reader."
+            : null;
+
+        var footer = new StackPanel();
+        DockPanel.SetDock(footer, Dock.Bottom);
+
         var layout = new DockPanel { Margin = new Thickness(18, 16, 18, 18) };
         DockPanel.SetDock(top, Dock.Top);
         layout.Children.Add(top);
+        layout.Children.Add(footer);
         layout.Children.Add(new Border { Classes = { "page" }, Child = body });
         Content = layout;
+
+        var exportWide = exportButton.Content;
+        Compact.Follow(this, compact =>
+        {
+            top.Children.Clear();
+            footer.Children.Clear();
+            if (compact)
+            {
+                DockPanel.SetDock(_searchButton, Dock.Right);
+                top.Children.Add(exportButton);
+                top.Children.Add(_searchButton);
+                top.Children.Add(_wordBox);
+                footer.Children.Add(selectedSource);
+                footer.Children.Add(_statusLabel);
+            }
+            else
+            {
+                DockPanel.SetDock(_searchButton, Dock.Left);
+                top.Children.Add(_wordBox);
+                top.Children.Add(_searchButton);
+                top.Children.Add(exportButton);
+                top.Children.Add(_statusLabel);
+            }
+
+            _wordBox.Width = compact ? double.NaN : 280;
+            _searchButton.Content = compact ? "Build" : "Build Concordance";
+            _searchButton.Margin = compact ? new Thickness(8, 0) : new Thickness(8, 0, 0, 0);
+            exportButton.Content = compact ? Glyphs.Icon("Export", 16) : exportWide;
+            ToolTip.SetTip(exportButton, compact ? "Export" : null);
+            _statusLabel.Margin = compact ? new Thickness(2, 6, 2, 0) : new Thickness(18, 0, 12, 0);
+            sourceColumn.IsVisible = !compact;
+            selectedSource.IsVisible = compact;
+            top.Margin = new Thickness(0, 0, 0, compact ? 10 : 14);
+            layout.Margin = compact ? new Thickness(12, 10, 12, 10) : new Thickness(18, 16, 18, 18);
+            _emptyMessage.Margin = compact ? new Thickness(16, 0) : default;
+        });
 
         KeyDown += (_, e) =>
         {

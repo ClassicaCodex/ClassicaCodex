@@ -156,7 +156,29 @@ internal sealed class TagBrowserWindow : FeatureWindow
 
         Content = grid;
 
+        // On a phone the tags go above the passages carrying them, rather
+        // than beside them.
+        Compact.Follow(this, compact =>
+        {
+            grid.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "240,16,*");
+            grid.RowDefinitions = new RowDefinitions(compact ? "Auto,2*,Auto,Auto,3*,Auto" : "Auto,*,Auto");
+            Move(tagHeading, 0, 0);
+            Move(tagPage, 1, 0);
+            Move(compareButton, 2, 0);
+            Move(resultsHeading, compact ? 3 : 0, compact ? 0 : 2);
+            Move(resultsPage, compact ? 4 : 1, compact ? 0 : 2);
+            Move(resultButtons, compact ? 5 : 2, compact ? 0 : 2);
+            resultsHeading.Margin = compact ? new Thickness(2, 16, 2, 8) : new Thickness(2, 0, 2, 8);
+            grid.Margin = compact ? new Thickness(12, 10, 12, 12) : new Thickness(20, 16, 20, 18);
+        });
+
         Opened += async (_, _) => await LoadTagsAsync();
+    }
+
+    private static void Move(Control control, int row, int column)
+    {
+        Grid.SetRow(control, row);
+        Grid.SetColumn(control, column);
     }
 
     private static void Place(Grid grid, Control control, int row, int column)

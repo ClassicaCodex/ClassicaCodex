@@ -184,8 +184,8 @@ public partial class MainWindow
         if (MacDataFolder.OnDevice)
         {
             if (await Alert.Confirm(this, "Set up your library first",
-                    $"{title} works from your library, and there isn't one on this iPad yet. Setup downloads "
-                    + "the texts you choose and builds it.",
+                    SystemWords.ForThisDevice($"{title} works from your library, and there isn't one on this iPad yet. Setup downloads "
+                    + "the texts you choose and builds it."),
                     confirm: "Set Up Your Library", cancel: "Not Now", kind: AlertKind.Info))
             {
                 await CreateLibraryAsync();

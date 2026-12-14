@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using ClassicaCodex.Mac.Common;
+using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.UI;
 
 namespace ClassicaCodex.Mac.Features.Help;
@@ -30,6 +31,12 @@ public sealed class HelpWindow : FeatureWindow
     private readonly StackPanel _page;
     private readonly ScrollViewer _scroller;
     private readonly TextBlock _noMatch;
+
+    // On a phone the topics and the article take turns: the list first, and a
+    // topic tapped in it fills the page, with a way back to the list above it.
+    private bool _compact;
+    private Border? _sidebar;
+    private Control? _article;
 
     public HelpWindow()
     {
@@ -61,11 +68,18 @@ public sealed class HelpWindow : FeatureWindow
         _topicList.SelectionChanged += (_, _) => ShowSelectedTopic();
 
         // Sidebar rows at the height a Mac sidebar sets them, not Fluent's
-        // touch-sized ones.
+        // touch-sized ones. A phone has the list to itself, and a finger to
+        // tap it with.
         Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
-            Setters = { new Setter(PaddingProperty, new Thickness(10, 6)), new Setter(MinHeightProperty, 0d) }
+            Setters =
+            {
+                new Setter(PaddingProperty, new Thickness(10, 6)),
+                new Setter(MinHeightProperty, SystemWords.OnPhone ? 44d : 0d),
+                new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Center)
+            }
         });
+        _topicList.Tapped += (_, _) => ShowArticle(true);
 
         _noMatch = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 4, 16, 0), IsVisible = false };
 
@@ -99,7 +113,12 @@ public sealed class HelpWindow : FeatureWindow
 
         _page = new StackPanel { Margin = new Thickness(40, 30, 40, 40), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
         _scroller = new ScrollViewer { Content = _page };
-        var pageHost = new Border { Child = _scroller };
+
+        var toTopics = new Button { Classes = { "link" }, Content = "‹ Topics", Margin = new Thickness(14, 10, 14, 0), IsVisible = false };
+        toTopics.Click += (_, _) => ShowArticle(false);
+        DockPanel.SetDock(toTopics, Dock.Top);
+
+        var pageHost = new Border { Child = new DockPanel { Children = { toTopics, _scroller } } };
         pageHost.Bind(Border.BackgroundProperty, pageHost.GetResourceObservable("Cc.Page"));
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("272,*") };
@@ -107,6 +126,19 @@ public sealed class HelpWindow : FeatureWindow
         grid.Children.Add(sidebar);
         grid.Children.Add(pageHost);
         Content = grid;
+
+        _sidebar = sidebar;
+        _article = pageHost;
+        Compact.Follow(this, compact =>
+        {
+            _compact = compact;
+            grid.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "272,*");
+            Grid.SetColumn(pageHost, compact ? 0 : 1);
+            sidebar.BorderThickness = compact ? default : new Thickness(0, 0, 1, 0);
+            toTopics.IsVisible = compact;
+            _page.Margin = compact ? new Thickness(20, 12, 20, 32) : new Thickness(40, 30, 40, 40);
+            ShowArticle(false);
+        });
 
         Filter();
         Opened += (_, _) =>
@@ -120,7 +152,19 @@ public sealed class HelpWindow : FeatureWindow
 
     internal int TopicCount => _topicList.ItemCount;
 
-    internal void ShowTopic(string title) => _topicList.SelectedItem = title;
+    internal void ShowTopic(string title)
+    {
+        _topicList.SelectedItem = title;
+        ShowArticle(true);
+    }
+
+    /// <summary>Where the topics and the article take turns, which of them is showing.</summary>
+    private void ShowArticle(bool article)
+    {
+        if (_sidebar == null || _article == null) return;
+        _sidebar.IsVisible = !_compact || !article;
+        _article.IsVisible = !_compact || article;
+    }
 
     internal void SetSearch(string text) => _search.Text = text;
 

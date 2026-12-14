@@ -5,6 +5,7 @@ using Avalonia.Media;
 using ClassicaCodex.Mac.Common;
 using ClassicaCodex.Mac.Features.Help;
 using ClassicaCodex.Mac.Features.Setup;
+using ClassicaCodex.Mac.Platform;
 
 namespace ClassicaCodex.Mac.Features.Instruments;
 
@@ -97,7 +98,7 @@ internal abstract class InstrumentCard : FeatureWindow
 
         if (MacDataFolder.OnDevice && publicPage == null)
         {
-            OpenButton.Content = "Not on iPad yet";
+            OpenButton.Content = SystemWords.ForThisDevice("Not on iPad yet");
             OpenButton.IsEnabled = false;
         }
 

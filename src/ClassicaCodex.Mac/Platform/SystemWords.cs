@@ -33,6 +33,12 @@ internal static partial class SystemWords
     /// iPad, and what it says of one - its voices, its keychain, its Files
     /// app - is as true of an iPhone, so only the name changes.
     /// </summary>
+    /// <summary>
+    /// Text written for the device, which says iPad, as it should read on
+    /// this one. Unchanged on an iPad, and on a Mac, where none of it shows.
+    /// </summary>
+    public static string ForThisDevice(string text) => OnPhone ? ForPhone(text) : text;
+
     internal static string ForPhone(string text) =>
         text.Replace("iPadOS", "iOS", StringComparison.Ordinal).Replace("iPad", "iPhone", StringComparison.Ordinal);
 

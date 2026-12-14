@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using ClassicaCodex.Data.Repositories;
 using ClassicaCodex.Ingestion;
 using ClassicaCodex.Mac.Common;
+using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.Mac.Shell;
 using ClassicaCodex.UI;
 
@@ -74,8 +76,8 @@ internal sealed class QuickStartWindow : FeatureWindow
         buttons.Children.Add(_done);
 
         var layout = new StackPanel { Margin = new Thickness(26, 22), Spacing = 14 };
-        layout.Children.Add(new TextBlock { Text = "Setting up your library", Classes = { "h1" } });
-        layout.Children.Add(SetupLook.Text("Keep Classica Codex on screen until this finishes. iPadOS pauses an app that is switched away from.", "muted"));
+        layout.Children.Add(new TextBlock { Text = "Setting up your library", Classes = { "h1" }, TextWrapping = TextWrapping.Wrap });
+        layout.Children.Add(SetupLook.Text(SystemWords.ForThisDevice("Keep Classica Codex on screen until this finishes. iPadOS pauses an app that is switched away from."), "muted"));
         layout.Children.Add(rows);
         layout.Children.Add(_progress);
         layout.Children.Add(_status);
@@ -88,9 +90,12 @@ internal sealed class QuickStartWindow : FeatureWindow
     private void AddStep(StackPanel rows, string name, Func<CancellationToken, Task> run)
     {
         var mark = new StateMark(16) { VerticalAlignment = VerticalAlignment.Center };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        // Docked rather than stacked, so a long collection name wraps on a phone.
+        var row = new DockPanel();
+        mark.Margin = new Thickness(0, 0, 10, 0);
+        DockPanel.SetDock(mark, Dock.Left);
         row.Children.Add(mark);
-        row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
         rows.Children.Add(row);
         _steps.Add((name, mark, run));
     }

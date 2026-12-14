@@ -211,9 +211,21 @@ public sealed class SearchWindow : FeatureWindow
         var clearFiltersButton = new Button { Content = "Clear Filters", Height = 32, VerticalContentAlignment = VerticalAlignment.Center };
         clearFiltersButton.Click += (_, _) => ClearFilters();
 
+        // On a phone the filters fold away behind this, or the results would
+        // start below the bottom of the screen. See Compact.
+        var filtersButton = new ToggleButton
+        {
+            Content = Glyphs.Icon("Filter", 16),
+            Height = 32,
+            IsVisible = false,
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
+        ToolTip.SetTip(filtersButton, "Narrow the search");
+
         var queryRow = new DockPanel();
         var queryButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(10, 0, 0, 0) };
         queryButtons.Children.Add(_searchButton);
+        queryButtons.Children.Add(filtersButton);
         queryButtons.Children.Add(clearFiltersButton);
         DockPanel.SetDock(queryButtons, Dock.Right);
         queryRow.Children.Add(queryButtons);
@@ -299,12 +311,25 @@ public sealed class SearchWindow : FeatureWindow
         secondFilters.Children.Add(Labeled("Tagged", _tagBox));
         secondFilters.Children.Add(Spaced(_collectionsButton));
 
+        // Clear Filters, where the filters are when they are folded away.
+        var clearInPanel = new Button { Content = "Clear Filters", Classes = { "link" }, IsVisible = false, Margin = new Thickness(0, 0, 0, 8) };
+        clearInPanel.Click += (_, _) => ClearFilters();
+
         var filterStack = new StackPanel { Spacing = 2 };
         filterStack.Children.Add(new TextBlock { Text = "NARROW THE SEARCH", Classes = { "section" }, Margin = new Thickness(0, 0, 0, 8) });
         filterStack.Children.Add(firstFilters);
         filterStack.Children.Add(secondFilters);
+        filterStack.Children.Add(clearInPanel);
 
-        var filterPanel = new Border { Classes = { "panel" }, Padding = new Thickness(14, 10, 14, 4), Child = filterStack };
+        // Scrolls only on a phone, where the panel is kept short enough to
+        // leave the results a few lines. Anywhere else it has all the height
+        // it asks for.
+        var filterPanel = new Border
+        {
+            Classes = { "panel" },
+            Padding = new Thickness(14, 10, 14, 4),
+            Child = new ScrollViewer { Content = filterStack, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
+        };
 
         // A view control, not a filter - it changes how the same matches are
         // presented, so it sits with the results rather than inside "Narrow
@@ -431,6 +456,28 @@ public sealed class SearchWindow : FeatureWindow
         layout.Children.Add(resultsPage);
         Content = layout;
 
+        // A phone's arrangement: the filters behind their button, shorter
+        // names for the two views, Export as its icon.
+        var exportText = ((StackPanel)exportButton.Content!).Children.OfType<TextBlock>().First();
+        filtersButton.IsCheckedChanged += (_, _) => filterPanel.IsVisible = filtersButton.IsChecked == true;
+        Compact.Follow(this, compact =>
+        {
+            filtersButton.IsVisible = compact;
+            filtersButton.IsChecked = false;
+            filterPanel.IsVisible = !compact;
+            clearFiltersButton.IsVisible = !compact;
+            clearInPanel.IsVisible = compact;
+            showLabel.IsVisible = !compact;
+            exportText.IsVisible = !compact;
+            SegmentLabel(_passagesTab, compact ? "Passages" : "Every matching passage");
+            SegmentLabel(_documentsTab, compact ? "Documents" : "One row per document");
+            _queryBox.PlaceholderText = compact ? "A word or phrase" : "A word or phrase - see Match for how it's compared";
+            layout.Margin = compact ? new Thickness(12, 10, 12, 10) : new Thickness(18, 16, 18, 14);
+        });
+        SizeChanged += (_, e) => filterPanel.MaxHeight = Compact.At(e.NewSize.Width)
+            ? Math.Max(200, e.NewSize.Height - 320)
+            : double.PositiveInfinity;
+
         KeyDown += (_, e) =>
         {
             // ⌘F in a window that is already the search window puts the caret
@@ -539,6 +586,9 @@ public sealed class SearchWindow : FeatureWindow
             CornerRadius = new CornerRadius(6)
         };
     }
+
+    private static void SegmentLabel(ToggleButton segment, string label) =>
+        ((StackPanel)segment.Content!).Children.OfType<TextBlock>().First().Text = label;
 
     /// <summary>
     /// Changes how the same matches are shown. Choosing either view always
