@@ -62,7 +62,20 @@ public partial class MainWindow : Window, IReaderHost
         KeyDown += OnWindowKeyDown;
         Closing += (_, _) => SaveWindowPlacement();
         Opened += async (_, _) => await StartAsync();
+
+        ArrangeForDevice();
     }
+
+    // What a narrow screen does differently - an iPhone held upright, an iPad
+    // app in a narrow Split View. Written in the iOS project's
+    // MainWindow.Phone.cs; a Mac build has none of them, and the calls to them
+    // compile to nothing there.
+    partial void ArrangeForDevice();
+    partial void ArrangeForWidth();
+    partial void ToggleLibraryPage(ref bool handled);
+    partial void LayoutIsTemporary(ref bool temporary);
+    partial void ReaderRequested();
+    partial void PassageShown(ReaderPane pane);
 
     /// <summary>
     /// Whether to draw the Mac's unified title bar - content under the
@@ -142,6 +155,10 @@ public partial class MainWindow : Window, IReaderHost
 
     private void ToggleSidebar()
     {
+        var handled = false;
+        ToggleLibraryPage(ref handled);
+        if (handled) return;
+
         var settings = MacSettings.Current;
         settings.SidebarVisible = !settings.SidebarVisible;
         ApplySidebarVisibility();
@@ -156,6 +173,7 @@ public partial class MainWindow : Window, IReaderHost
             ? new GridLength(Math.Clamp(settings.SidebarWidth, 200, 480))
             : new GridLength(0);
         UpdateTrafficLightInset();
+        ArrangeForWidth();
     }
 
     /// <summary>System, Light or Dark - applied to the whole application, remembered for next time.</summary>
@@ -230,12 +248,21 @@ public partial class MainWindow : Window, IReaderHost
     {
         var settings = MacSettings.Current;
 
-        if (settings.SidebarVisible && Columns.ColumnDefinitions[0].ActualWidth > 0)
-            settings.SidebarWidth = Columns.ColumnDefinitions[0].ActualWidth;
-        if (_readerView.ColumnDefinitions[0].ActualWidth > 0)
+        // A narrow screen's layout is not the one the settings describe: a
+        // library page the width of the screen is not a sidebar width, and one
+        // reader page at a time is not a share between two.
+        var temporary = false;
+        LayoutIsTemporary(ref temporary);
+
+        if (!temporary)
         {
-            var total = _readerView.ColumnDefinitions[0].ActualWidth + _readerView.ColumnDefinitions[2].ActualWidth;
-            if (total > 0) settings.OriginalShare = _readerView.ColumnDefinitions[0].ActualWidth / total;
+            if (settings.SidebarVisible && Columns.ColumnDefinitions[0].ActualWidth > 0)
+                settings.SidebarWidth = Columns.ColumnDefinitions[0].ActualWidth;
+            if (_readerView.ColumnDefinitions[0].ActualWidth > 0)
+            {
+                var total = _readerView.ColumnDefinitions[0].ActualWidth + _readerView.ColumnDefinitions[2].ActualWidth;
+                if (total > 0) settings.OriginalShare = _readerView.ColumnDefinitions[0].ActualWidth / total;
+            }
         }
 
         settings.Save();

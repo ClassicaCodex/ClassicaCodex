@@ -22,8 +22,19 @@ internal static partial class SystemWords
     public static string Say(string text) =>
         IsMac ? text
         : OperatingSystem.IsWindows() ? ForWindows(text)
-        : OperatingSystem.IsIOS() ? ForDevice(text)
+        : OperatingSystem.IsIOS() ? (OnPhone ? ForPhone(ForDevice(text)) : ForDevice(text))
         : ForLinux(text);
+
+    /// <summary>Set by the iOS app when it is running on an iPhone rather than an iPad.</summary>
+    public static bool OnPhone { get; set; }
+
+    /// <summary>
+    /// The iPad's wording on an iPhone. The device text is written for the
+    /// iPad, and what it says of one - its voices, its keychain, its Files
+    /// app - is as true of an iPhone, so only the name changes.
+    /// </summary>
+    internal static string ForPhone(string text) =>
+        text.Replace("iPadOS", "iOS", StringComparison.Ordinal).Replace("iPad", "iPhone", StringComparison.Ordinal);
 
     internal static string ForLinux(string text)
     {

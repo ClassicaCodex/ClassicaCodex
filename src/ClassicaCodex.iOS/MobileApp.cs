@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
 using ClassicaCodex.Data;
 using ClassicaCodex.Mac;
 using ClassicaCodex.Mac.Features.Setup;
@@ -26,6 +27,7 @@ public sealed class MobileApp : App
         if (ApplicationLifetime is ISingleViewApplicationLifetime single)
         {
             CrashLog.Install();
+            SystemWords.OnPhone = UIDevice.CurrentDevice.UserInterfaceIdiom == UIUserInterfaceIdiom.Phone;
 
             // Here rather than at the first export: the Files app shows a folder
             // made a moment before the jump to it as empty.
@@ -40,6 +42,7 @@ public sealed class MobileApp : App
             TouchGestures.Install();
             TouchTargets.Install(Styles);
             TouchWords.Install();
+            SettleMediumWeight();
 
             var host = new PageHost();
             single.MainView = host;
@@ -63,6 +66,20 @@ public sealed class MobileApp : App
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    /// <summary>
+    /// The face the app's medium-weight labels are drawn in - the library's
+    /// author names, Library and Tools, the tool list - decided before any
+    /// text is drawn. The device's default face has no medium weight, and the
+    /// text engine keeps whatever stood in for it the first time it was
+    /// asked: the bold face if a medium label was the first text on screen,
+    /// as on an iPad with the sidebar showing; the regular face if ordinary
+    /// text came first, as on an iPhone, whose library starts hidden. Asked
+    /// here, first, it is the bold face everywhere, as the iPad has always
+    /// shown it.
+    /// </summary>
+    private static void SettleMediumWeight() =>
+        FontManager.Current.TryGetGlyphTypeface(new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Medium), out _);
 
     /// <summary>
     /// Settles the folder before anything reads it, and keeps it out of iCloud

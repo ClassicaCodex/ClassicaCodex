@@ -17,7 +17,21 @@ namespace ClassicaCodex.Mac.Shell;
 /// </summary>
 public sealed class WelcomeView : UserControl
 {
+    /// <summary>
+    /// Narrower than this - a phone held upright - the page sets its title
+    /// smaller, keeps a smaller margin and runs each card the width of the
+    /// screen. A Mac's page is this narrow only with the window at its
+    /// narrowest and the sidebar dragged wide, where the wide cards ran off
+    /// the edge anyway.
+    /// </summary>
+    internal const double NarrowWidth = 520;
+
+    private const double WideMargin = 56;
+    private const double NarrowMargin = 20;
+
     private readonly MainWindow _main;
+    private readonly StackPanel _column;
+    private readonly TextBlock _title;
     private readonly WrapPanel _cards = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _stats = new() { Classes = { "caption" }, Margin = new Thickness(0, 22, 0, 0) };
     private readonly Image _hero = new() { Stretch = Stretch.UniformToFill };
@@ -29,7 +43,7 @@ public sealed class WelcomeView : UserControl
 
         _fallback = BuildFallbackArt();
 
-        var title = new TextBlock { Text = "Classica Codex", Classes = { "display" }, FontSize = 46 };
+        var title = _title = new TextBlock { Text = "Classica Codex", Classes = { "display" }, FontSize = 46, TextWrapping = TextWrapping.Wrap };
         var subtitle = new TextBlock
         {
             Text = SystemWords.Say("The Greek and Latin classics, their translations and dictionaries, and the languages around them - read side by side, searched, and studied on your own Mac."),
@@ -41,7 +55,7 @@ public sealed class WelcomeView : UserControl
             Margin = new Thickness(0, 8, 0, 28)
         };
 
-        var column = new StackPanel { Margin = new Thickness(56, 56, 56, 40), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+        var column = _column = new StackPanel { Margin = new Thickness(WideMargin, WideMargin, WideMargin, 40), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
         column.Children.Add(title);
         column.Children.Add(subtitle);
         column.Children.Add(_cards);
@@ -55,6 +69,35 @@ public sealed class WelcomeView : UserControl
 
         ActualThemeVariantChanged += (_, _) => UpdateHero();
         UpdateHero();
+
+        SizeChanged += (_, _) => FitWidth();
+    }
+
+    private bool IsNarrow => Bounds.Width > 0 && Bounds.Width < NarrowWidth;
+
+    /// <summary>The page's measurements for the width it has: see <see cref="NarrowWidth"/>.</summary>
+    private void FitWidth()
+    {
+        var narrow = IsNarrow;
+        var side = narrow ? NarrowMargin : WideMargin;
+        _column.Margin = new Thickness(side, narrow ? 28 : WideMargin, side, 40);
+        _title.FontSize = narrow ? 36 : 46;
+
+        foreach (var card in _cards.Children.OfType<Button>()) FitCard(card);
+    }
+
+    private void FitCard(Button card)
+    {
+        if (IsNarrow)
+        {
+            card.Width = Math.Max(200, Bounds.Width - 2 * NarrowMargin);
+            card.Margin = new Thickness(0, 0, 0, 12);
+        }
+        else
+        {
+            card.Width = card.Tag is true ? 510 : 248;
+            card.Margin = new Thickness(0, 0, 14, 14);
+        }
     }
 
     /// <summary>Re-reads what the cards and the counts say - after a library is opened or added to.</summary>
@@ -114,10 +157,10 @@ public sealed class WelcomeView : UserControl
         {
             Classes = { "tile" },
             Content = row,
-            Width = wide ? 510 : 248,
-            Height = 82,
-            Margin = new Thickness(0, 0, 14, 14)
+            Tag = wide,
+            Height = 82
         };
+        FitCard(button);
         button.Click += async (_, _) => await action();
         return button;
     }

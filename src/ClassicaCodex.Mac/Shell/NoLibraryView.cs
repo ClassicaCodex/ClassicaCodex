@@ -15,6 +15,8 @@ namespace ClassicaCodex.Mac.Shell;
 /// </summary>
 public sealed class NoLibraryView : UserControl
 {
+    private const double NarrowWidth = WelcomeView.NarrowWidth;
+
     public NoLibraryView(MainWindow main)
     {
         // Codex's empty scroll-rack, with one scroll waiting beside it; the
@@ -30,12 +32,16 @@ public sealed class NoLibraryView : UserControl
             begin.Click += async (_, _) => await main.CreateLibraryAsync();
 
             var welcome = new StackPanel { Spacing = 12, MaxWidth = 560, Margin = new Thickness(56), VerticalAlignment = VerticalAlignment.Center };
+
+            // A phone has room for the words or for the margin, not both.
+            SizeChanged += (_, e) => welcome.Margin = new Thickness(e.NewSize.Width < NarrowWidth ? 24 : 56);
+
             welcome.Children.Add(tile);
             welcome.Children.Add(new TextBlock { Text = "Welcome to Classica Codex", Classes = { "display" }, FontSize = 34, TextWrapping = TextWrapping.Wrap });
             welcome.Children.Add(new TextBlock
             {
-                Text = "The Greek and Latin classics, their translations and dictionaries, on this iPad. The first step "
-                       + "is to download them. After that, reading and searching need no connection.",
+                Text = SystemWords.Say("The Greek and Latin classics, their translations and dictionaries, on this iPad. The first step "
+                       + "is to download them. After that, reading and searching need no connection."),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 14,
                 Classes = { "muted" }

@@ -158,7 +158,10 @@ public partial class MainWindow
         if (index < 0 || index >= target.Count) return;
 
         target.SelectOnly(index);
-        target.EnsureVisible(index);
+
+        // A narrow screen shows one page at a time; the hidden one is brought
+        // to the same place when it is shown.
+        if (target.IsVisible) target.EnsureVisible(index);
     }
 
     /// <summary>
@@ -205,7 +208,7 @@ public partial class MainWindow
     private void Mirror(ReaderPane leader)
     {
         var target = Counterpart(leader);
-        if (target.Count == 0) return;
+        if (target.Count == 0 || !target.IsVisible) return;
 
         var ordinal = leader.TopIndex;
         if (ordinal < 0 || ordinal >= target.Count) return;
@@ -257,6 +260,7 @@ public partial class MainWindow
 
     private async Task OnLibraryWorkSelectedAsync(Work work)
     {
+        ReaderRequested();
         _readerHasNavigated = true;
         _openWork = work;
         await LoadEditionSelectorsAsync(work.WorkId);
@@ -277,6 +281,7 @@ public partial class MainWindow
         // On a device a tool covers the reader, so a jump that stayed behind
         // it would look like nothing had happened.
         if (MacDataFolder.OnDevice) Activate();
+        ReaderRequested();
 
         if (_openWork?.WorkId == workId && _readerView.IsVisible) return true;
 
@@ -323,11 +328,12 @@ public partial class MainWindow
         return true;
     }
 
-    private static bool SelectByTextNodeId(ReaderPane pane, long textNodeId)
+    private bool SelectByTextNodeId(ReaderPane pane, long textNodeId)
     {
         var row = pane.RowOfNode(textNodeId);
         if (row < 0) return false;
 
+        PassageShown(pane);
         pane.SelectOnly(row);
         Dispatcher.UIThread.Post(() => pane.ScrollToPassage(row), DispatcherPriority.Background);
         return true;

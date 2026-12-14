@@ -117,6 +117,16 @@ public class DeviceTests
         Assert.Equal(device, SystemWords.ForDevice(mac));
 
     [Theory]
+    [InlineData("The Greek and Latin classics, their translations and dictionaries, and the languages around them - read side by side, searched, and studied on your own Mac.",
+        "The Greek and Latin classics, their translations and dictionaries, and the languages around them - read side by side, searched, and studied on this iPhone.")]
+    [InlineData("Saved. The keys are in your login keychain, under “Classica Codex” in Keychain Access.", "Saved. The keys are in this iPhone's keychain.")]
+    [InlineData("Transcriptions are on this computer; photographs are not.", "Transcriptions are on this iPhone; photographs are not.")]
+    [InlineData("usually about 9 gigabytes, and two to three hours on a decent connection with everything selected - mostly unattended, and the Greek word-form data is about an hour of that on its own.",
+        "usually about 9 gigabytes, and about half an hour for the main Greek and Latin collections on a good connection. Keep Classica Codex on screen while a step runs: iOS pauses an app that is switched away from, and the step would then have to start again.")]
+    public void An_iPhone_is_called_an_iPhone(string mac, string phone) =>
+        Assert.Equal(phone, SystemWords.ForPhone(SystemWords.ForDevice(mac)));
+
+    [Theory]
     [InlineData("PASSAGES · DOUBLE-CLICK TO JUMP", "PASSAGES · DOUBLE-TAP TO JUMP")]
     [InlineData("Type a word and press Return. Double-click a result to open it in the reader.", "Type a word and press Return. Double-tap a result to open it in the reader.")]
     [InlineData("No tags yet - right-click a line in the reader to add one.", "No tags yet - touch and hold a line in the reader to add one.")]
