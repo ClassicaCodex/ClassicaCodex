@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="using:ClassicaCodex.Mac.Common">
   <!--
     The look, as classes a window opts into. A window says Classes="page" or
     Classes="toolbar" and gets the Mac treatment; nothing here reaches into a
@@ -162,6 +163,7 @@
     <Setter Property="CornerRadius" Value="{StaticResource Cc.PageRadius}" />
     <Setter Property="BoxShadow" Value="{DynamicResource Cc.PageShadow}" />
     <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="(common:InsideOutline.Clip)" Value="True" />
   </Style>
   <Style Selector="Border.card">
     <Setter Property="Background" Value="{DynamicResource Cc.Card}" />

@@ -243,7 +243,7 @@ public sealed class SearchWindow : FeatureWindow
         recentRow.Children.Add(_recentBox);
 
         // --- filter panel ----------------------------------------------
-        _matchModeBox = Combo(175, "Anywhere in the line", "Whole words only", "All words, any order");
+        _matchModeBox = ChoiceBox(175, "Anywhere in the line", "Whole words only", "All words, any order");
 
         // Whole words, not "anywhere in the line", and this is a correctness
         // choice rather than a speed one.
@@ -284,13 +284,14 @@ public sealed class SearchWindow : FeatureWindow
         languages.Children.Add(_latinCheck);
         languages.Children.Add(_englishCheck);
 
-        _kindBox = Combo(200, "Originals and translations", "Originals only", "Translations only");
+        _kindBox = ChoiceBox(200, "Originals and translations", "Originals only", "Translations only");
         _kindBox.SelectedIndex = 0;
 
         _bookmarkedCheck = new CheckBox { Content = "Bookmarked passages only" };
 
         _authorBox = Combo(230);
-        _eraBox = new ComboBox { Width = 240, ItemsSource = SearchEras.All.ToList(), SelectedIndex = 0, MaxDropDownHeight = 420 };
+        _eraBox = ChoiceBox(240, SearchEras.All);
+        _eraBox.SelectedIndex = 0;
         _tagBox = Combo(170);
 
         // A menu rather than a row of checkboxes: the number of collections grows
@@ -550,8 +551,16 @@ public sealed class SearchWindow : FeatureWindow
         return control;
     }
 
-    private static ComboBox Combo(double width, params string[] items) =>
-        new() { Width = width, ItemsSource = items.ToList(), MaxDropDownHeight = 420 };
+    /// <summary>A box for names out of the library, which can be any length: the long ones are cut.</summary>
+    private static ComboBox Combo(double width) => new() { Width = width, MaxDropDownHeight = 420 };
+
+    /// <summary>
+    /// A box for a few choices known in advance, every one of which is to be read
+    /// whole. The width suits the Mac and Windows; a Linux desktop's typeface is
+    /// often wider, and there the box widens to what it shows.
+    /// </summary>
+    private static ComboBox ChoiceBox(double width, params IReadOnlyList<object> choices) =>
+        new() { MinWidth = width, ItemsSource = choices, MaxDropDownHeight = 420 };
 
     private static StackPanel IconText(string glyph, string text, double size)
     {
