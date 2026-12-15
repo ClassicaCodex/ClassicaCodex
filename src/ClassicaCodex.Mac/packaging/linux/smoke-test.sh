@@ -1,13 +1,14 @@
 #!/bin/bash
 # Starts a built tarball on a virtual display, the way a reader would, in an
 # empty home folder, with a library already chosen. Then it presses the keys a
-# reader would press and photographs what happens. The Linux workflow runs it;
-# on a Linux machine with Xvfb, openbox, xdotool and ImageMagick it runs as it
-# stands:
+# reader would press and photographs what happens, in the light appearance and
+# then again in the dark one. The Linux workflow runs it; on a Linux machine
+# with Xvfb, openbox, xdotool and ImageMagick it runs as it stands:
 #
 #   src/ClassicaCodex.Mac/packaging/linux/smoke-test.sh <tarball> <library.db> <photo folder>
 #
-# Fails if the app does not stay up, or writes anything to its error log.
+# Fails if the app does not stay up, is not dark when it should be, or writes
+# anything to its error log.
 set -euo pipefail
 
 tarball="$(readlink -f "$1")"
@@ -48,9 +49,6 @@ sleep 2
 openbox &
 sleep 1
 
-"$app" > "$photos/app.log" 2>&1 &
-pid=$!
-
 photo() { import -window root "$photos/$1.png"; }
 alive() {
   if ! kill -0 "$pid" 2>/dev/null; then
@@ -59,6 +57,24 @@ alive() {
     exit 1
   fi
 }
+start() { # a name for the photograph once it is up
+  "$app" >> "$photos/app.log" 2>&1 &
+  pid=$!
+  sleep 20
+  alive "starting up"
+  photo "$1"
+  xdotool search --class classica-codex windowfocus --sync || true
+  sleep 1
+}
+stop() {
+  kill "$pid"
+  for _ in $(seq 20); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 1
+  done
+  echo "The app did not close when asked." >&2
+  exit 1
+}
 press() { # keys, then a name for the photograph
   xdotool key --clearmodifiers "$1"
   sleep 4
@@ -66,21 +82,35 @@ press() { # keys, then a name for the photograph
   photo "$2"
 }
 
-sleep 20
-alive "starting up"
-photo 01-opened
+start 01-opened
 
 # Whether the taskbar can match the window to its desktop entry.
 xdotool search --class classica-codex > "$photos/windows-by-class.txt"
 test -s "$photos/windows-by-class.txt"
-xdotool search --class classica-codex windowfocus --sync || true
-sleep 1
 
 press ctrl+comma 02-settings-from-its-key
 press Escape 03-settings-closed
 press ctrl+f 04-search-from-its-key
 press Escape 05-search-closed
 press ctrl+shift+t 06-all-tools-from-its-key
+
+# Lamplight, chosen as Settings saves it: 2 is Dark. There is no desktop here
+# to be dark for the app to follow.
+stop
+printf '{"Appearance": 2}' > "$preferences/mac-settings.json"
+
+start 07-opened-dark
+brightness="$(convert "$photos/07-opened-dark.png" -gravity center -crop 400x400+0+0 +repage -colorspace Gray -format '%[fx:round(100*mean)]' info:)"
+if [ "$brightness" -gt 40 ]; then
+  echo "The reader should be dark, and is $brightness% bright." >&2
+  exit 1
+fi
+
+press ctrl+comma 08-settings-dark
+press Escape 09-settings-closed-dark
+press ctrl+f 10-search-dark
+press Escape 11-search-closed-dark
+press ctrl+shift+t 12-all-tools-dark
 
 if [ -e "$preferences/errors.log" ]; then
   cp "$preferences/errors.log" "$photos/"
@@ -89,5 +119,5 @@ if [ -e "$preferences/errors.log" ]; then
   exit 1
 fi
 
-kill "$pid"
+stop
 echo "It ran, and logged nothing."

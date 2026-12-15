@@ -7,7 +7,8 @@
     The Windows workflow runs it. It sets up the preferences folder as the
     classic app leaves it, with a library chosen, a reading position and an
     encrypted key, so it needs a machine with no Classica Codex settings of
-    its own. On a reader's machine it would write over theirs.
+    its own. On a reader's machine it would write over theirs. It also turns
+    Windows dark for a while, to see the app follow it.
 
         smoke-test.ps1 <zip> <library.db> <photo folder> [<classic zip>]
 
@@ -44,6 +45,16 @@ public static class TopWindows
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessageTimeout(
+        IntPtr window, uint message, IntPtr wide, string text, uint flags, uint milliseconds, out IntPtr result);
+
+    // What Settings tells every window when the light or dark choice changes:
+    // WM_SETTINGCHANGE, to all of them, passing over any that do not answer.
+    public static void SayColoursChanged()
+    {
+        IntPtr result;
+        SendMessageTimeout(new IntPtr(0xffff), 0x001A, IntPtr.Zero, "ImmersiveColorSet", 0x0002, 5000, out result);
+    }
 
     public static string[] Titles(int processId)
     {
@@ -94,6 +105,33 @@ function Photo([string] $name) {
     $bitmap.Save((Join-Path $Photos "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose()
     $bitmap.Dispose()
+}
+
+# Windows's own light or dark for apps, which this app follows unless told not to.
+$personalize = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+
+function Set-WindowsAppearance([int] $light) {
+    [Microsoft.Win32.Registry]::SetValue($personalize, 'AppsUseLightTheme', $light, [Microsoft.Win32.RegistryValueKind]::DWord)
+    [TopWindows]::SayColoursChanged()
+    Start-Sleep -Seconds 5
+}
+
+# Whether the reader's page, in the middle of a photograph, is light or dark: it
+# is about 90% bright in Parchment and 20% in Lamplight, with its text.
+function Assert-Appearance([string] $name, [string] $expected) {
+    $bitmap = New-Object System.Drawing.Bitmap (Join-Path $Photos "$name.png")
+    $total = 0.0
+    $count = 0
+    for ($x = -200; $x -lt 200; $x += 5) {
+        for ($y = -200; $y -lt 200; $y += 5) {
+            $total += $bitmap.GetPixel([int] ($bitmap.Width / 2) + $x, [int] ($bitmap.Height / 2) + $y).GetBrightness()
+            $count++
+        }
+    }
+    $bitmap.Dispose()
+    $brightness = [Math]::Round(100 * $total / $count)
+    $seen = if ($brightness -gt 40) { 'light' } else { 'dark' }
+    if ($seen -ne $expected) { throw "The reader should be $expected in $name, and is $brightness% bright." }
 }
 
 function Alive($process, [string] $when) {
@@ -220,6 +258,28 @@ if ($classic) {
 
 Close-App $app
 
+# The same in the dark: opened when Windows is dark already, then following it
+# to light and back while it is open.
+$chosen = [Microsoft.Win32.Registry]::GetValue($personalize, 'AppsUseLightTheme', 1)
+Set-WindowsAppearance 0
+$app = Start-App $exe 25
+Photo '09-opened-dark'
+Assert-Appearance '09-opened-dark' 'dark'
+Set-WindowsAppearance 1
+Photo '10-windows-turned-light'
+Assert-Appearance '10-windows-turned-light' 'light'
+Set-WindowsAppearance 0
+Photo '11-windows-turned-dark'
+Assert-Appearance '11-windows-turned-dark' 'dark'
+
+Press $app '^,' '12-settings-dark' 'Settings'
+Dismiss $app 'Settings' '13-settings-closed-dark'
+Press $app '^f' '14-search-dark' 'Search'
+Dismiss $app 'Search' '15-search-closed-dark'
+Press $app '^+t' '16-all-tools-dark' ''
+Close-App $app
+Set-WindowsAppearance $(if ($null -eq $chosen) { 1 } else { $chosen })
+
 if (Test-Path $errors) {
     Copy-Item $errors $Photos
     Get-Content $errors | Write-Host
@@ -242,7 +302,7 @@ if ($harmed) { throw "This app changed the classic app's files:`n$($harmed -join
 
 if ($classic) {
     $running = Start-App $classic 25
-    Photo '09-classic-after'
+    Photo '17-classic-after'
     Close-App $running
 
     if (Test-Path $errors) {
