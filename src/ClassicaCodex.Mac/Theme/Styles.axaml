@@ -237,6 +237,11 @@
     <Setter Property="SelectionBrush" Value="{DynamicResource Cc.Selection}" />
     <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Cc.SelectionInk}" />
   </Style>
+  <!-- One line goes in the middle. The Mac's fonts do not fill the box, and
+       what is left over otherwise all goes below the text. -->
+  <Style Selector="TextBox[AcceptsReturn=False]">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
   <Style Selector="ComboBox">
     <Setter Property="CornerRadius" Value="{StaticResource Cc.ControlRadius}" />
   </Style>

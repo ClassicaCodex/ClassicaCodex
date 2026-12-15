@@ -32,7 +32,9 @@
         </DockPanel>
       </Border>
 
-      <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Width="5" Margin="-3,0,-2,0"
+      <!-- Margins that take back all of its width: Fluent makes a splitter at
+           least 6 wide, and any it keeps is a gap the desktop shows through. -->
+      <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Width="6" Margin="-3,0"
                     ResizeDirection="Columns" Background="Transparent" />
 
       <!-- Reading area -->

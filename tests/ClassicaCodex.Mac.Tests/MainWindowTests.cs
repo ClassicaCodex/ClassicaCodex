@@ -30,6 +30,28 @@ public class MainWindowTests
     }
 
     [AvaloniaFact]
+    public async Task Nothing_shows_between_the_sidebar_and_the_page()
+    {
+        // The divider took a point of its own, and on a Mac, where the window
+        // is see-through for the sidebar's sake, whatever was behind it showed
+        // there: a pale line from top to bottom over anything light.
+        Screens.ForgetLibrary();
+
+        var window = new MainWindow { Width = 1280, Height = 800 };
+        window.Show();
+        await Screens.Settle();
+
+        var columns = window.FindControl<Grid>("Columns")!;
+        var sidebar = window.FindControl<Border>("SidebarHost")!;
+        var page = columns.Children.Single(c => Grid.GetColumn(c) == 2);
+        var (edge, start) = (sidebar.Bounds.Right, page.Bounds.Left);
+        window.Close();
+
+        Assert.True(edge > 0);
+        Assert.Equal(edge, start);
+    }
+
+    [AvaloniaFact]
     public async Task A_tool_that_reads_the_library_offers_one_when_there_is_none()
     {
         // Before, Search opened with "No database file has been configured.

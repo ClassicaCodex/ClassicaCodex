@@ -65,7 +65,8 @@ internal sealed class AttributionWindow : Window
             Text = currentNote ?? string.Empty,
             Height = 64,
             TextWrapping = TextWrapping.Wrap,
-            AcceptsReturn = false
+            AcceptsReturn = false,
+            VerticalContentAlignment = VerticalAlignment.Top
         };
 
         // Says where the current value came from, because "disputed" means
