@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Xunit;
@@ -26,9 +27,10 @@ public class ChosenSegmentTests
     [InlineData("Cc.SidebarTranslucent", true)]
     public async Task The_chosen_half_stands_out_from_the_switch(string behind, bool dark)
     {
-        var chosen = new ToggleButton { Classes = { "segment" }, Content = "Library", IsChecked = true, Width = 100, Height = 30 };
-        var other = new ToggleButton { Classes = { "segment" }, Content = "Tools", Width = 100, Height = 30 };
-        var track = new Border { Child = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { chosen, other } } };
+        var chosen = Half("Library");
+        chosen.IsChecked = true;
+        var other = Half("Tools");
+        var track = new Border { Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { chosen, other } } };
         track.Bind(Border.BackgroundProperty, track.GetResourceObservable("Cc.Hover"));
         var ground = new Border { Child = track };
         ground.Bind(Border.BackgroundProperty, ground.GetResourceObservable(behind));
@@ -54,6 +56,15 @@ public class ChosenSegmentTests
         Assert.True(Contrast(raised, flat) >= 1.25, $"The chosen half is only {Contrast(raised, flat):0.00} to 1 against the switch.");
         Assert.True(Contrast(ink, raised) >= 4.5, $"The chosen half's label is only {Contrast(ink, raised):0.0} to 1 against it.");
     }
+
+    private static ToggleButton Half(string label) => new()
+    {
+        Classes = { "segment" },
+        Content = label,
+        Width = 100,
+        Height = 30,
+        HorizontalContentAlignment = HorizontalAlignment.Center
+    };
 
     private static double Contrast(double a, double b) => (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
 
