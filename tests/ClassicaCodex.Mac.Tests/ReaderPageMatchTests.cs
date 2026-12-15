@@ -64,6 +64,39 @@ public class ReaderPageMatchTests
         Assert.Equal(3, ReaderPageMatch.RowShowing(AmoresLatin, 7, AmoresEnglish));
     }
 
+    /// <summary>
+    /// The Iliad's lines beside Murray's sections, which carry a third number.
+    /// Line 33 opened the section before it, and line 1, at the top of the
+    /// Greek, matched nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(2, 1)]
+    [InlineData(3, 1)]
+    public void A_line_opens_the_section_that_starts_with_it(int line, int section)
+    {
+        var greek = Nodes("tlg0012.tlg001.perseus-grc2", ("1.1", "line"), ("1.32", "line"), ("1.33", "line"), ("1.34", "line"));
+        var english = Nodes("tlg0012.tlg001.perseus-eng3", ("1.1.1", "line"), ("1.33.1", "line"), ("1.53.1", "line"));
+
+        Assert.Equal(section, ReaderPageMatch.RowShowing(greek, line, english));
+        Assert.Equal(section, ReaderPageMatch.RowHolding(greek, line, english));
+
+        // And back again, each section to the line it starts at.
+        Assert.Equal(0, ReaderPageMatch.RowShowing(english, 0, greek));
+        Assert.Equal(2, ReaderPageMatch.RowShowing(english, 1, greek));
+    }
+
+    /// <summary>A selection is the passage alone, where an opened page starts at the name above it.</summary>
+    [Fact]
+    public void A_selection_is_the_passage_without_the_labels_above_it()
+    {
+        Assert.Equal(7, ReaderPageMatch.RowHolding(CritoGreek, 8, CritoEnglish));
+        Assert.Equal(7, ReaderPageMatch.RowHolding(CritoGreek, 7, CritoEnglish));
+        Assert.Equal(6, ReaderPageMatch.RowHolding(AmoresEnglish, 2, AmoresLatin));
+        Assert.Equal(-1, ReaderPageMatch.RowHolding(CritoGreek, -1, CritoEnglish));
+    }
+
     [Fact]
     public void Pages_numbered_differently_leave_the_other_where_it_is()
     {

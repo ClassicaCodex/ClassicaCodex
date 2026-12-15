@@ -35,17 +35,32 @@ public static class ReaderPageMatch
     /// </remarks>
     public static int RowShowing(IReadOnlyList<TextNode> from, int top, IReadOnlyList<TextNode> to)
     {
-        if (top < 0 || top >= from.Count) return -1;
-
-        var passage = top;
-        while (passage < from.Count && IsLabel(from[passage])) passage++;
-        if (passage == from.Count) return -1;
-
-        var row = RowCiting(to, from[passage].CitationRef);
-        if (row < 0) return -1;
-
+        var row = RowHolding(from, top, to);
         while (row > 0 && IsLabel(to[row - 1])) row--;
         return row;
+    }
+
+    /// <summary>
+    /// The row of <paramref name="to"/> to select when the reader selects row
+    /// <paramref name="row"/> of <paramref name="from"/>; -1 for none.
+    /// </summary>
+    public static int RowHolding(ReaderPane from, int row, ReaderPane to) =>
+        RowHolding(Nodes(from), row, Nodes(to));
+
+    /// <summary>
+    /// The row of <paramref name="to"/> with the passage at row
+    /// <paramref name="row"/> of <paramref name="from"/> in it. The passage
+    /// itself, without the labels above it that <see cref="RowShowing(ReaderPane, ReaderPane)"/>
+    /// adds: a selection marks what was chosen, not where a page starts.
+    /// </summary>
+    public static int RowHolding(IReadOnlyList<TextNode> from, int row, IReadOnlyList<TextNode> to)
+    {
+        if (row < 0 || row >= from.Count) return -1;
+
+        var passage = row;
+        while (passage < from.Count && IsLabel(from[passage])) passage++;
+
+        return passage == from.Count ? -1 : RowCiting(to, from[passage].CitationRef);
     }
 
     /// <summary>
@@ -57,6 +72,11 @@ public static class ReaderPageMatch
     /// correspond one to one. Labels are passed over: a heading's "1.head"
     /// read as a section named "head", which sorts after Ovid's "1.ep" and
     /// ended the search before it reached the epigram.
+    ///
+    /// A passage numbered more finely than the one wanted is the start of it:
+    /// Murray's Iliad calls the section that begins at line 33 "1.33.1", which
+    /// sorts after line 33 and sent that line to the section before. Line 1,
+    /// with no section before it, found nothing.
     /// </summary>
     private static int RowCiting(IReadOnlyList<TextNode> pane, string citationRef)
     {
@@ -67,9 +87,15 @@ public static class ReaderPageMatch
         {
             if (IsLabel(pane[row])) continue;
 
-            var order = CompareCitations(PassageAligner.ExtractPassageRef(pane[row].CitationRef).Split('.'), wanted);
+            var cited = PassageAligner.ExtractPassageRef(pane[row].CitationRef).Split('.');
+            var order = CompareCitations(cited, wanted);
             if (order == null) continue;
-            if (order > 0) break;
+
+            if (order > 0)
+            {
+                if (cited.Length > wanted.Length && CompareCitations(cited[..wanted.Length], wanted) == 0) found = row;
+                break;
+            }
 
             found = row;
             if (order == 0) break;

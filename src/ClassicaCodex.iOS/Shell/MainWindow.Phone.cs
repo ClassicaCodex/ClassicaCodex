@@ -47,6 +47,9 @@ public partial class MainWindow
     private bool LibraryIsPage => _narrow || SystemWords.OnPhone;
     private bool _showingTranslation;
 
+    /// <summary>The reader is going between one page and two: see <see cref="PagesAreRearranging"/>.</summary>
+    private bool _rearrangingPages;
+
     private Border? _pageSwitch;
     private ToggleButton? _originalTab;
     private ToggleButton? _translationTab;
@@ -90,12 +93,24 @@ public partial class MainWindow
 
             _narrow = narrow;
             _libraryPageOpen = false;
+            _rearrangingPages = true;
 
             // The sidebar as the settings have it, which ends by arranging the
             // rest for the new width.
             ApplySidebarVisibility();
 
-            if (row >= 0) Dispatcher.UIThread.Post(() => other.ScrollToTop(row), DispatcherPriority.Background);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (row >= 0) other.OpenAt(row);
+
+                // Behind OpenAt's own scroll, and laid out so that the last of
+                // it has been reported before the pages follow each other again.
+                Dispatcher.UIThread.Post(() =>
+                {
+                    UpdateLayout();
+                    _rearrangingPages = false;
+                }, DispatcherPriority.Background);
+            }, DispatcherPriority.Background);
         };
 
         ArrangeForWidth();
@@ -125,6 +140,14 @@ public partial class MainWindow
     {
         if (_libraryPageOpen) SetLibraryPage(false);
     }
+
+    /// <summary>
+    /// Turning a phone changes both pages' widths, and so what is at the top of
+    /// each. That is not the reader scrolling, and the pages must not follow it:
+    /// the translation, squeezed on its way out, took the Greek from line 285 to
+    /// line 7.
+    /// </summary>
+    partial void PagesAreRearranging(ref bool rearranging) => rearranging |= _rearrangingPages;
 
     /// <summary>A jump landed on a line in this page: it has to be the one showing.</summary>
     partial void PassageShown(ReaderPane pane)
@@ -219,7 +242,7 @@ public partial class MainWindow
         _showingTranslation = translation;
         ArrangeReader();
 
-        if (row >= 0) Dispatcher.UIThread.Post(() => arriving.ScrollToTop(row), DispatcherPriority.Background);
+        if (row >= 0) arriving.OpenAt(row);
     }
 
     /// <summary>On a narrow screen the toolbar has room for five buttons and the title.</summary>

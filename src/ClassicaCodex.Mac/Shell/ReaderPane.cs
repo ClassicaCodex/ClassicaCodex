@@ -432,6 +432,22 @@ public sealed class ReaderPane : UserControl
     }
 
     /// <summary>
+    /// Puts a passage at the top of a page that was hidden and has just been shown.
+    /// </summary>
+    /// <remarks>
+    /// The list goes to its selected passage by itself the first time it is
+    /// laid out after that passage was selected. Scrolled before then, the page
+    /// was taken from where it had been put back to the selection: the reader
+    /// tapped a line, read on, switched pages, and was returned to the line. So
+    /// it is laid out first, and this waits its turn behind the list's own move.
+    /// </remarks>
+    public void OpenAt(int index)
+    {
+        UpdateLayout();
+        Dispatcher.UIThread.Post(() => ScrollToTop(index), DispatcherPriority.Background);
+    }
+
+    /// <summary>
     /// Scrolls to a passage with the two before it above, for the run-up to it.
     /// Two lines of verse are a glance, but two paragraphs of prose in a narrow
     /// pane can fill it and leave the passage itself below the edge, with

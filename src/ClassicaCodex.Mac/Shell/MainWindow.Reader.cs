@@ -155,13 +155,21 @@ public partial class MainWindow
         if (!_panesLinked) return;
 
         var target = Counterpart(source);
+
+        // A narrow screen shows one page at a time, and the hidden one is
+        // brought to the same place by citation when it is shown. Its selection
+        // has to be found the same way: row for row, line 9 of the Iliad
+        // selected the ninth section of Murray's translation, which is line 285.
+        if (!target.IsVisible)
+        {
+            target.SelectOnly(ReaderPageMatch.RowHolding(source, index, target));
+            return;
+        }
+
         if (index < 0 || index >= target.Count) return;
 
         target.SelectOnly(index);
-
-        // A narrow screen shows one page at a time; the hidden one is brought
-        // to the same place when it is shown.
-        if (target.IsVisible) target.EnsureVisible(index);
+        target.EnsureVisible(index);
     }
 
     /// <summary>
@@ -174,6 +182,10 @@ public partial class MainWindow
     private void OnPaneTopChanged(ReaderPane source)
     {
         if (!_panesLinked || ReferenceEquals(source, _scrollFollower)) return;
+
+        var rearranging = false;
+        PagesAreRearranging(ref rearranging);
+        if (rearranging) return;
 
         // Moving the follower runs a layout pass over the whole window, which
         // can raise the leader's scroll event again from inside this one. That

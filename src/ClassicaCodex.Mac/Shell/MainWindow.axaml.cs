@@ -76,6 +76,7 @@ public partial class MainWindow : Window, IReaderHost
     partial void LayoutIsTemporary(ref bool temporary);
     partial void ReaderRequested();
     partial void PassageShown(ReaderPane pane);
+    partial void PagesAreRearranging(ref bool rearranging);
 
     /// <summary>
     /// Whether to draw the Mac's unified title bar - content under the
