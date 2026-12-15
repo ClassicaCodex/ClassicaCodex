@@ -1,10 +1,8 @@
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using ClassicaCodex.Mac.Features.WordStudy;
@@ -98,20 +96,10 @@ internal static class PageCorners
                  })
         {
             var at = page.TranslatePoint(new Point(x, y), window)!.Value * Scale;
-            yield return (corner, At(frame, (int)at.X, (int)at.Y), outline);
+            yield return (corner, Screens.ColorAt(frame, (int)at.X, (int)at.Y), outline);
         }
     }
 
     public static bool Same(Color a, Color b) =>
         Math.Abs(a.R - b.R) <= 2 && Math.Abs(a.G - b.G) <= 2 && Math.Abs(a.B - b.B) <= 2;
-
-    private static Color At(WriteableBitmap frame, int x, int y)
-    {
-        using var locked = frame.Lock();
-        var pixel = new byte[4];
-        Marshal.Copy(locked.Address + y * locked.RowBytes + x * 4, pixel, 0, 4);
-        return locked.Format == Avalonia.Platform.PixelFormats.Rgba8888
-            ? Color.FromRgb(pixel[0], pixel[1], pixel[2])
-            : Color.FromRgb(pixel[2], pixel[1], pixel[0]);
-    }
 }

@@ -32,6 +32,7 @@
       <SolidColorBrush x:Key="Cc.Panel" Color="#E4DCCC" />
       <SolidColorBrush x:Key="Cc.Card" Color="#FFFDF8" />
       <SolidColorBrush x:Key="Cc.CardHover" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Cc.Raised" Color="#FFFDF8" />
       <SolidColorBrush x:Key="Cc.Rule" Color="#D8CDB8" />
       <SolidColorBrush x:Key="Cc.RuleStrong" Color="#C7BEAC" />
       <SolidColorBrush x:Key="Cc.Ink" Color="#1C1712" />
@@ -71,6 +72,7 @@
       <SolidColorBrush x:Key="Cc.Panel" Color="#2C2C32" />
       <SolidColorBrush x:Key="Cc.Card" Color="#2A2722" />
       <SolidColorBrush x:Key="Cc.CardHover" Color="#322E28" />
+      <SolidColorBrush x:Key="Cc.Raised" Color="#ECE5D8" Opacity="0.14" />
       <SolidColorBrush x:Key="Cc.Rule" Color="#383229" />
       <SolidColorBrush x:Key="Cc.RuleStrong" Color="#4A4237" />
       <SolidColorBrush x:Key="Cc.Ink" Color="#ECE5D8" />

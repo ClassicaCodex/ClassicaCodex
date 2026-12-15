@@ -151,6 +151,7 @@ Colours and brushes are resources, never literals:
 | `Cc.Accent`, `Cc.AccentStrong`, `Cc.AccentSoft`, `Cc.OnAccent` | The bronze accent |
 | `Cc.Rule`, `Cc.RuleStrong` | Borders and dividers |
 | `Cc.Selection`, `Cc.SelectionInk`, `Cc.Hover` | Selection and hover |
+| `Cc.Raised` | The chosen half of a switch, on `Cc.Hover` |
 | `Cc.Gold`, `Cc.Verdigris`, `Cc.Lapis`, `Cc.Danger`, `Cc.Link` | Accents for charts, warnings, links |
 | `Cc.SourceFont`, `Cc.TranslationFont`, `Cc.DisplayFont`, `Cc.MonoFont` | Font families |
 

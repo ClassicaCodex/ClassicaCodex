@@ -276,8 +276,11 @@
     <Setter Property="Margin" Value="0" />
   </Style>
 
-  <!-- The sidebar's Library / Tools switch: the chosen half raised on a card,
-       the other flat, as a Mac segmented control draws them. -->
+  <!-- The sidebar's Library / Tools switch: the chosen half raised, the other
+       flat, as a Mac segmented control draws them. Raised has a colour of its
+       own because a card's, in Lamplight, is darker than the switch. There it
+       is a tint, so it is the lighter of the two even on the Mac's sidebar,
+       which shows the desktop through it. -->
   <Style Selector="ToggleButton.segment">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
@@ -288,12 +291,12 @@
     <Setter Property="Foreground" Value="{DynamicResource Cc.Ink}" />
   </Style>
   <Style Selector="ToggleButton.segment:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Cc.Card}" />
+    <Setter Property="Background" Value="{DynamicResource Cc.Raised}" />
     <Setter Property="Foreground" Value="{DynamicResource Cc.Ink}" />
     <Setter Property="BoxShadow" Value="0 1 2 0 #22000000" />
   </Style>
   <Style Selector="ToggleButton.segment:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Cc.Card}" />
+    <Setter Property="Background" Value="{DynamicResource Cc.Raised}" />
     <Setter Property="Foreground" Value="{DynamicResource Cc.Ink}" />
   </Style>
 
