@@ -26,6 +26,13 @@ internal static class TouchTargets
         styles.Add(AtLeast(x => x.OfType<CheckBox>(), Field));
         styles.Add(AtLeast(x => x.OfType<RadioButton>(), Field));
         styles.Add(AtLeast(x => x.OfType<TextBox>(), Field));
+
+        // The taller box otherwise leaves its one line of text at the top.
+        styles.Add(new Style(x => x.OfType<TextBox>().PropertyEquals(TextBox.AcceptsReturnProperty, false))
+        {
+            Setters = { new Setter(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center) }
+        });
+
         styles.Add(AtLeast(x => x.OfType<NumericUpDown>(), Field));
 
         styles.Add(new Style(x => x.OfType<ButtonSpinner>().Descendant().OfType<RepeatButton>())

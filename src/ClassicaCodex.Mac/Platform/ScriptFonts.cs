@@ -127,6 +127,11 @@ internal static class ScriptFonts
             if (Installed.Contains(family)) return family;
         }
 
+        // Android is the exception to what follows: it answers a name it does
+        // not know with its ordinary sans serif, and by then the reading font
+        // is out of the running. Glyph by glyph it finds the signs unaided.
+        if (OperatingSystem.IsAndroid()) return null;
+
         // Nothing named is installed: hand back the first anyway. Unlike GDI,
         // the text engine falls back glyph by glyph through the system's own
         // cascade, so naming a missing face costs nothing and CoreText, or

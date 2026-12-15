@@ -77,13 +77,13 @@ public static class SetupDataSourceCatalog
     private static string DataRoot => DataFolderSettings.Root;
 
     /// <summary>
-    /// Whether the steps are offered on an iPad. A step can then leave out
+    /// Whether the steps are offered on an iPad, an iPhone or an Android device. A step can then leave out
     /// what belongs on a desktop: Menota's Review & Import, which shows a
     /// manuscript's division into works in a form of its own, one manuscript
     /// at a time. The Mac front end's MacDataFolder.OnDevice reads and writes
     /// this, so there is one switch, and the tests that play an iPad flip it.
     /// </summary>
-    public static bool OnDevice { get; set; } = OperatingSystem.IsIOS();
+    public static bool OnDevice { get; set; } = OperatingSystem.IsIOS() || OperatingSystem.IsAndroid();
 
     /// <summary>
     /// The stored identity of each collection that carries readable text.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The attributes in AndroidApp, MainActivity and LibraryFolderProvider fill in the rest. -->
+  <application />
+
+  <!-- Without naming it, an app cannot see the engine that reads text aloud. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+  </queries>
+</manifest>

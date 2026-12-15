@@ -17,7 +17,7 @@
        underneath - takes the same classes; a plain TextBlock selector
        matches the exact type and passed it by. -->
   <Style Selector=":is(TextBlock).display">
-    <Setter Property="FontFamily" Value="{StaticResource Cc.DisplayFont}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Cc.DisplayFont}" />
     <Setter Property="FontSize" Value="34" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="LetterSpacing" Value="0.3" />
@@ -54,13 +54,13 @@
     <Setter Property="Foreground" Value="{DynamicResource Cc.Danger}" />
   </Style>
   <Style Selector=":is(TextBlock).source">
-    <Setter Property="FontFamily" Value="{StaticResource Cc.SourceFont}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Cc.SourceFont}" />
   </Style>
   <Style Selector=":is(TextBlock).translation">
-    <Setter Property="FontFamily" Value="{StaticResource Cc.TranslationFont}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Cc.TranslationFont}" />
   </Style>
   <Style Selector=":is(TextBlock).mono">
-    <Setter Property="FontFamily" Value="{StaticResource Cc.MonoFont}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Cc.MonoFont}" />
     <Setter Property="FontSize" Value="12" />
   </Style>
   <Style Selector="SelectableTextBlock">

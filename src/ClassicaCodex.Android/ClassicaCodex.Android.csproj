@@ -1,0 +1,147 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A proof of concept: the Mac front end on an Android tablet or phone. It is
+    put together the way ClassicaCodex.iOS is, and takes that project's touch
+    layer as well - the pages that stand in for windows, the touch targets and
+    the phone layout - so a change to any of it reaches both. What is here is
+    only what has to name Android itself.
+
+    It is not in ClassicaCodex.sln, because building it needs the .NET Android
+    workload. See README.md in this folder.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android36.0</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <!-- arm64 is every phone and tablet Google Play serves 64-bit code to.
+         x64 is for Chromebooks with Intel processors. -->
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>com.skirnirstudios.classicacodex</ApplicationId>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <AndroidPackageFormat Condition="'$(AndroidPackageFormat)' == ''">apk</AndroidPackageFormat>
+
+    <!-- The Mac's name, because its XAML and artwork load themselves as
+         avares://ClassicaCodex.Mac/... and this build shares those files. -->
+    <RootNamespace>ClassicaCodex.Mac</RootNamespace>
+    <AssemblyName>ClassicaCodex.Mac</AssemblyName>
+
+    <!-- The same handler as every other build: see ClassicaCodex.iOS.csproj. -->
+    <UseNativeHttpHandler>false</UseNativeHttpHandler>
+
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <AvaloniaBuildTelemetry>false</AvaloniaBuildTelemetry>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Android" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+
+    <!-- For the Mac project's Windows files, which come along with the rest.
+         Nothing calls them here, as nothing does on a Mac. -->
+    <PackageReference Include="System.Speech" Version="10.0.14" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- LibGit2 has no Android library. NuGet counts Android as a Linux and
+         would pack the Linux ones, which cannot load there, and one of which
+         Google Play would refuse for its 4 KB memory pages. Setup fetches
+         GitHub's archives instead, as on an iPad: see SetupRunner. -->
+    <PackageReference Include="LibGit2Sharp.NativeBinaries" Version="2.0.324" ExcludeAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ClassicaCodex.Core\ClassicaCodex.Core.csproj" />
+    <ProjectReference Include="..\ClassicaCodex.Data\ClassicaCodex.Data.csproj" />
+    <ProjectReference Include="..\ClassicaCodex.Ingestion\ClassicaCodex.Ingestion.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Android SDK's implicit usings would put its Application, Button and
+         Bundle in scope of every shared file, which mean Avalonia's. -->
+    <Using Remove="Android.App" />
+    <Using Remove="Android.Widget" />
+    <Using Remove="Android.OS.Bundle" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Every file of the Mac front end, except the desktop entry point. -->
+    <Compile Include="..\ClassicaCodex.Mac\**\*.cs"
+             Exclude="..\ClassicaCodex.Mac\bin\**;..\ClassicaCodex.Mac\obj\**;..\ClassicaCodex.Mac\Program.cs"
+             Link="Mac\%(RecursiveDir)%(Filename)%(Extension)" />
+
+    <!-- The touch layer, written for the iPad and true of any device. The rest
+         of that folder names Apple's own SDK. -->
+    <Compile Include="..\ClassicaCodex.iOS\GlobalUsings.cs" Link="Touch\GlobalUsings.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\PageWindow.cs" Link="Touch\PageWindow.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\PageHost.cs" Link="Touch\PageHost.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\TouchGestures.cs" Link="Touch\TouchGestures.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\TouchTargets.cs" Link="Touch\TouchTargets.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\TouchWords.cs" Link="Touch\TouchWords.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\Shell\MainWindow.Phone.cs" Link="Touch\Shell\MainWindow.Phone.cs" />
+
+    <!-- The same plain-logic files from the Windows folder that the Mac links. -->
+    <Compile Include="..\ClassicaCodex.UI\AncientWorldCoastline.cs" Link="Shared\AncientWorldCoastline.cs" />
+    <Compile Include="..\ClassicaCodex.UI\CitationMarginSettings.cs" Link="Shared\CitationMarginSettings.cs" />
+    <Compile Include="..\ClassicaCodex.UI\DataFolderSettings.cs" Link="Shared\DataFolderSettings.cs" />
+    <Compile Include="..\ClassicaCodex.UI\EditionLabels.cs" Link="Shared\EditionLabels.cs" />
+    <Compile Include="..\ClassicaCodex.UI\GreekPhoneticTransliterator.cs" Link="Shared\GreekPhoneticTransliterator.cs" />
+    <Compile Include="..\ClassicaCodex.UI\NaturalEarthCoastline.cs" Link="Shared\NaturalEarthCoastline.cs" />
+    <Compile Include="..\ClassicaCodex.UI\NodeKindVisibility.cs" Link="Shared\NodeKindVisibility.cs" />
+    <Compile Include="..\ClassicaCodex.UI\PaneSyncSettings.cs" Link="Shared\PaneSyncSettings.cs" />
+    <Compile Include="..\ClassicaCodex.UI\PreferredCollectionSettings.cs" Link="Shared\PreferredCollectionSettings.cs" />
+    <Compile Include="..\ClassicaCodex.UI\ReaderEditionOrder.cs" Link="Shared\ReaderEditionOrder.cs" />
+    <Compile Include="..\ClassicaCodex.UI\ReaderPaneRules.cs" Link="Shared\ReaderPaneRules.cs" />
+    <Compile Include="..\ClassicaCodex.UI\ReadingFontSettings.cs" Link="Shared\ReadingFontSettings.cs" />
+    <Compile Include="..\ClassicaCodex.UI\ReadingPosition.cs" Link="Shared\ReadingPosition.cs" />
+    <Compile Include="..\ClassicaCodex.UI\SearchEras.cs" Link="Shared\SearchEras.cs" />
+    <Compile Include="..\ClassicaCodex.UI\SpeechSettings.cs" Link="Shared\SpeechSettings.cs" />
+    <Compile Include="..\ClassicaCodex.UI\SetupDataSource.cs" Link="Shared\SetupDataSource.cs" />
+    <Compile Include="..\ClassicaCodex.UI\SetupDataSourceCatalog.cs" Link="Shared\SetupDataSourceCatalog.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Mac's XAML, with the iPad's main window in place of the Mac's. -->
+    <AvaloniaXaml Include="..\ClassicaCodex.Mac\App.axaml" Link="App.axaml" />
+    <AvaloniaXaml Include="..\ClassicaCodex.Mac\Theme\*.axaml" Link="Theme\%(Filename)%(Extension)" />
+    <AvaloniaXaml Include="..\ClassicaCodex.iOS\Shell\MainWindow.axaml" Link="Shell\MainWindow.axaml" />
+    <AvaloniaResource Include="..\ClassicaCodex.Mac\Assets\**"
+                      Exclude="..\ClassicaCodex.Mac\Assets\Art\*.md;..\ClassicaCodex.Mac\Assets\Art\*.json"
+                      Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Files the shared code reads from beside the app. An Android app is one
+         archive with no folder beside it, so BundledFiles copies them out. -->
+    <AndroidAsset Include="..\..\THIRD-PARTY-NOTICES.md" Link="Assets\beside\THIRD-PARTY-NOTICES.md" />
+    <AndroidAsset Include="..\ClassicaCodex.Mac\THIRD-PARTY-NOTICES-MAC.md" Link="Assets\beside\THIRD-PARTY-NOTICES-MAC.md" />
+    <AndroidAsset Include="..\..\THIRD-PARTY-NOTICES-DOTNET.txt" Link="Assets\beside\THIRD-PARTY-NOTICES-DOTNET.txt" />
+    <AndroidAsset Include="..\ClassicaCodex.UI\Icons\Figures\*.png" Link="Assets\beside\Figures\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- PDFsharp's package brings Microsoft's Segoe WP typefaces, which nothing
+       here may redistribute, and two assemblies that hold every reference to
+       them. The other builds leave out the same three. -->
+  <Target Name="LeaveOutProprietaryFonts" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_ProprietaryAssemblies Include="@(ResolvedFileToPublish)"
+                              Condition="'%(Filename)' == 'PdfSharp.WPFonts'
+                                      Or '%(Filename)' == 'PdfSharp.Snippets'
+                                      Or '%(Filename)' == 'PdfSharp.Quality'" />
+      <ResolvedFileToPublish Remove="@(_ProprietaryAssemblies)" />
+    </ItemGroup>
+
+    <Error Condition="'@(_ProprietaryAssemblies)' == ''"
+           Text="LeaveOutProprietaryFonts matched nothing. Either PDFsharp stopped shipping these assemblies, or they were renamed and are about to go out." />
+  </Target>
+
+  <Import Project="..\ClassicaCodex.Mac\Features\*\*.props" />
+
+</Project>

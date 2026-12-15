@@ -1,0 +1,54 @@
+using Android.App;
+using Android.Content.PM;
+using Android.Views;
+using Avalonia.Android;
+
+namespace ClassicaCodex.Droid;
+
+/// <summary>
+/// The one screen. It says it handles a change of size, rotation or theme
+/// itself, because Avalonia does: otherwise Android would rebuild it each time
+/// the tablet is turned.
+/// </summary>
+[Activity(
+    MainLauncher = true,
+    Exported = true,
+    LaunchMode = LaunchMode.SingleTask,
+    Theme = "@style/ClassicaCodex",
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.SmallestScreenSize
+        | ConfigChanges.ScreenLayout | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.FontScale
+        | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.Navigation)]
+public sealed class MainActivity : AvaloniaMainActivity
+{
+    /// <summary>The activity on screen, for what only an activity can do.</summary>
+    public static MainActivity? Current { get; private set; }
+
+    /// <summary>
+    /// Keeps the Back button from Avalonia, which takes it for Escape as well as
+    /// for Back. Escape closed the page and then Back left the app, all in one
+    /// press. A swipe from the edge sends no key and never had the trouble.
+    /// </summary>
+    public override bool DispatchKeyEvent(KeyEvent? e) =>
+        e is { KeyCode: Keycode.Back }
+            ? e.Dispatch(this, Window?.DecorView.KeyDispatcherState, this)
+            : base.DispatchKeyEvent(e);
+
+    protected override void OnStart()
+    {
+        Current = this;
+        base.OnStart();
+        DeviceScreen.Apply();
+    }
+
+    protected override void OnStop()
+    {
+        MobileApp.LeavingScreen();
+        base.OnStop();
+    }
+
+    protected override void OnDestroy()
+    {
+        if (ReferenceEquals(Current, this)) Current = null;
+        base.OnDestroy();
+    }
+}

@@ -158,6 +158,15 @@ public partial class MainWindow
         if (translation != _showingTranslation) ShowReaderPage(translation, follow: false);
     }
 
+    /// <summary>The system's Back, over the library page. False when it isn't showing.</summary>
+    internal bool LeaveLibraryPage()
+    {
+        if (!_libraryPageOpen) return false;
+
+        SetLibraryPage(false);
+        return true;
+    }
+
     private void SetLibraryPage(bool open)
     {
         _libraryPageOpen = open;

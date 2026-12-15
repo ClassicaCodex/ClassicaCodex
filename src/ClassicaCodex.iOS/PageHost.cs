@@ -98,6 +98,11 @@ public sealed class PageHost : Panel
 
         ApplySafeArea(insets.SafeAreaPadding);
         insets.SafeAreaChanged += (_, args) => ApplySafeArea(args.SafeAreaPadding);
+
+        // Android says how big its bars are before Avalonia knows the screen's
+        // density, so that first answer is in pixels and over twice too large.
+        // The right one is there to be read by the time the page has its size.
+        SizeChanged += (_, _) => ApplySafeArea(insets.SafeAreaPadding);
     }
 
     private Thickness FrameMargin =>
@@ -171,6 +176,25 @@ public sealed class PageHost : Panel
         Children.Add(entry.Frame);
         page.RaiseActivated();
         ShowWayBack();
+    }
+
+    /// <summary>
+    /// What the system's own Back does, where there is one: back to the tool a
+    /// jump came from, or close the page on top. False at the reader with
+    /// nothing behind it, which leaves the rest to the system.
+    /// </summary>
+    public bool GoBack()
+    {
+        if (PageBehindReader is { } tool)
+        {
+            BringToFront(tool);
+            return true;
+        }
+
+        if (_stack.Count < 2) return false;
+
+        _stack[^1].Page.Close();
+        return true;
     }
 
     private static bool IsCard(PageWindow page) =>

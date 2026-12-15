@@ -61,6 +61,8 @@ internal sealed class FontCatalog
                 };
             }
 
+            if (OperatingSystem.IsAndroid()) return new[] { "/system/fonts", "/product/fonts" };
+
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             return new[]
             {

@@ -13,8 +13,15 @@ public static class PreferencesFolder
 {
     private static string? _instead;
 
+    /// <summary>
+    /// On Android the folder goes in Documents, which is the part of the app's
+    /// storage the Files app shows. iOS answers Documents for local data by
+    /// itself, and Android answers with the folder above it.
+    /// </summary>
     public static string Root => _instead ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(OperatingSystem.IsAndroid()
+            ? Environment.SpecialFolder.MyDocuments
+            : Environment.SpecialFolder.LocalApplicationData),
         "ClassicaCodex");
 
     /// <summary>

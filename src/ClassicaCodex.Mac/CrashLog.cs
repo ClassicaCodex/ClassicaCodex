@@ -140,6 +140,7 @@ public static class CrashLog
         OperatingSystem.IsWindows() ? "Avalonia on Windows"
         : OperatingSystem.IsLinux() ? "Linux"
         : OperatingSystem.IsIOS() ? (SystemWords.OnPhone ? "iPhone" : "iPad")
+        : OperatingSystem.IsAndroid() ? (SystemWords.OnPhone ? "Android phone" : "Android tablet")
         : "Mac";
 
     public static void Write(Exception ex, string context)

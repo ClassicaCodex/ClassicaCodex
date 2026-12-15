@@ -61,7 +61,11 @@ public static class Art
         return new ImageBrush(tile)
         {
             TileMode = TileMode.Tile,
-            Stretch = Stretch.None,
+
+            // Fitted to the tile below. Left at its own size it is drawn in the
+            // screen's pixels, which fills the tile at a scale of 2 and leaves
+            // bare strips between tiles at the 2.6 or 3 of a phone.
+            Stretch = Stretch.Fill,
             DestinationRect = new RelativeRect(0, 0, tile.PixelSize.Width / 2.0, tile.PixelSize.Height / 2.0, RelativeUnit.Absolute)
         };
     }

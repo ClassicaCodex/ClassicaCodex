@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- What shows before Avalonia has drawn anything. The colour is the theme's own page. -->
+  <color name="page">#F2ECE0</color>
+  <style name="ClassicaCodex" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:windowBackground">@color/page</item>
+  </style>
+</resources>
