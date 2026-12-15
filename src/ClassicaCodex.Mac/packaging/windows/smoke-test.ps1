@@ -48,6 +48,19 @@ public static class TopWindows
     public static string[] Titles(int processId)
     {
         var titles = new List<string>();
+        Each(processId, (window, title) => titles.Add(title));
+        return titles.ToArray();
+    }
+
+    public static IntPtr Find(int processId, string title)
+    {
+        var found = IntPtr.Zero;
+        Each(processId, (window, text) => { if (text == title) found = window; });
+        return found;
+    }
+
+    private static void Each(int processId, Action<IntPtr, string> see)
+    {
         EnumWindows((window, _) =>
         {
             uint owner;
@@ -55,11 +68,10 @@ public static class TopWindows
             if (owner == processId && IsWindowVisible(window))
             {
                 var text = new StringBuilder(256);
-                if (GetWindowText(window, text, text.Capacity) > 0) titles.Add(text.ToString());
+                if (GetWindowText(window, text, text.Capacity) > 0) see(window, text.ToString());
             }
             return true;
         }, IntPtr.Zero);
-        return titles.ToArray();
     }
 }
 '@
@@ -128,6 +140,23 @@ function Press($process, [string] $keys, [string] $photo, [string] $expected) {
     }
 }
 
+# Escape, pressed in a window this opened, which has to close. Press would
+# bring the main window forward first, where Escape closes nothing.
+function Dismiss($process, [string] $title, [string] $photo) {
+    $window = [TopWindows]::Find($process.Id, $title)
+    if ($window -eq [IntPtr]::Zero) { throw "$title is not open to be closed." }
+    [void] [TopWindows]::SetForegroundWindow($window)
+    Start-Sleep -Seconds 1
+    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+    Start-Sleep -Seconds 5
+    Alive $process "after Escape in $title"
+    Photo $photo
+    $titles = [TopWindows]::Titles($process.Id)
+    if ($titles -contains $title) {
+        throw "Escape should have closed $title, and the windows are: $($titles -join ', ')"
+    }
+}
+
 # As the classic app leaves things: a library chosen, a passage open, an
 # encrypted key. Opens on Greek, so the first photograph shows polytonic text.
 [System.IO.File]::WriteAllText((Join-Path $preferences 'database-path.txt'), $Library)
@@ -177,9 +206,9 @@ Photo '02-opened'
 Set-Content (Join-Path $Photos 'windows-open.txt') ([TopWindows]::Titles($app.Id))
 
 Press $app '^,' '03-settings-from-its-key' 'Settings'
-Press $app '{ESC}' '04-settings-closed' ''
+Dismiss $app 'Settings' '04-settings-closed'
 Press $app '^f' '05-search-from-its-key' 'Search'
-Press $app '{ESC}' '06-search-closed' ''
+Dismiss $app 'Search' '06-search-closed'
 Press $app '^+t' '07-all-tools-from-its-key' ''
 
 if ($classic) {
