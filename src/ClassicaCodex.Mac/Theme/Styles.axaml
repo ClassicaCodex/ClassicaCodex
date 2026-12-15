@@ -14,6 +14,15 @@
     <Setter Property="FontSize" Value="13" />
   </Style>
 
+  <!-- A tooltip, a menu, a drop-down list: each opens in a window of its own.
+       Where the desktop cannot show what is behind one, Avalonia paints it
+       white before anything else, which showed at the corners and through the
+       outline. Painted the popup's own colour instead, and squared off. -->
+  <Style Selector="PopupRoot">
+    <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource ToolTipBackground}" />
+    <Setter Property="(common:PopupCorners.SquareWhenSolid)" Value="True" />
+  </Style>
+
   <!-- Type. Matched with :is() so a SelectableTextBlock - a TextBlock
        underneath - takes the same classes; a plain TextBlock selector
        matches the exact type and passed it by. -->

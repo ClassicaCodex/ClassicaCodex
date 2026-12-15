@@ -72,9 +72,16 @@ public static class TestApp
     [DllImport("libc")]
     private static extern int setenv(string name, string value, int overwrite);
 
+    /// <summary>
+    /// Kept so that a test can have popups in windows of their own, as they
+    /// are on a desktop. The headless platform draws them inside the window
+    /// unless told otherwise, and reads this each time one opens.
+    /// </summary>
+    internal static readonly AvaloniaHeadlessPlatformOptions Platform = new() { UseHeadlessDrawing = false };
+
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .UseHeadless(Platform)
             .With(ClassicaCodex.Mac.Platform.BundledFonts.Options());
 }
