@@ -19,7 +19,7 @@ internal sealed class BibliographyImportWindow : ResearchWindow
     private readonly ResearchRepository _repo = new();
     private readonly ResearchBibliographyRepository _bibliography = new();
     private readonly CheckTable<ImportRow> _records;
-    private readonly ComboBox _question = Ui.Combo(Ui.QuestionChoices("General project evidence", Array.Empty<ResearchQuestion>()), 360);
+    private readonly ComboBox _question = Ui.Combo(Ui.QuestionChoices("General project evidence", Array.Empty<ResearchQuestion>()));
     private readonly TextBox _details = Ui.Area(128, readOnly: true);
     private readonly TextBlock _status = Ui.Status();
     private readonly Button _import = Ui.Button("Import Selected", "Download", accent: true);
@@ -36,8 +36,20 @@ internal sealed class BibliographyImportWindow : ResearchWindow
 
         var choose = Ui.Button("Choose RIS or BibTeX…", "Folder");
         choose.Click += (_, _) => Run(ChooseFileAsync);
-        var link = new TextBlock { Text = "Link imported sources to:", Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 8, 0) };
-        var row = Ui.Row(choose, link, _question);
+        var link = new TextBlock { Text = "Link imported sources to:", Classes = { "caption" }, VerticalAlignment = VerticalAlignment.Center };
+        var row = new DockPanel { Children = { choose, link, _question } };
+
+        // One line across a window. On a phone the menu would be off the edge of
+        // it, and everything imported would go to general evidence unasked.
+        Compact.Follow(this, compact =>
+        {
+            DockPanel.SetDock(choose, compact ? Dock.Top : Dock.Left);
+            DockPanel.SetDock(link, compact ? Dock.Top : Dock.Left);
+            choose.HorizontalAlignment = HorizontalAlignment.Left;
+            link.Margin = compact ? new Thickness(0, 10, 0, 4) : new Thickness(24, 0, 16, 0);
+            _question.MinWidth = compact ? 0 : 360;
+            _question.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        });
 
         var top = new StackPanel { Margin = new Thickness(16, 14, 16, 10), Spacing = 10 };
         top.Children.Add(row);

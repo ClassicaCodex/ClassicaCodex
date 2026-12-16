@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using ClassicaCodex.Mac.Platform;
 
 namespace ClassicaCodex.Mac.Common;
 
@@ -19,7 +20,7 @@ public static class TextPrompt
         var box = new TextBox
         {
             Text = initial,
-            MinWidth = 360,
+            MinWidth = SystemWords.OnPhone ? 280 : 360,
             AcceptsReturn = multiline,
             TextWrapping = multiline ? Avalonia.Media.TextWrapping.Wrap : Avalonia.Media.TextWrapping.NoWrap,
             Height = multiline ? 110 : double.NaN

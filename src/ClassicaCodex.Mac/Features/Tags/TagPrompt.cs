@@ -22,7 +22,8 @@ internal static class TagPrompt
         var window = new Window
         {
             Title = "Tag This Line",
-            SizeToContent = SizeToContent.WidthAndHeight,
+            Width = 464,
+            SizeToContent = SizeToContent.Height,
             CanResize = false,
             CanMinimize = false,
             CanMaximize = false,
@@ -30,8 +31,8 @@ internal static class TagPrompt
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
 
-        var name = new TextBox { Width = 420, PlaceholderText = "Prometheus" };
-        var category = new TextBox { Width = 420, PlaceholderText = "character, theme, god, place…" };
+        var name = new TextBox { PlaceholderText = "Prometheus" };
+        var category = new TextBox { PlaceholderText = "character, theme, god, place…" };
 
         var ok = new Button { Content = "Tag It", Classes = { "accent" }, IsDefault = true, MinWidth = 84, IsEnabled = false };
         var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84 };
@@ -53,7 +54,7 @@ internal static class TagPrompt
         buttons.Children.Add(cancel);
         buttons.Children.Add(ok);
 
-        var layout = new StackPanel { Margin = new Thickness(22, 20, 22, 18), Spacing = 6, Width = 420 };
+        var layout = new StackPanel { Margin = new Thickness(22, 20, 22, 18), Spacing = 6 };
         layout.Children.Add(Preview(previewText));
         layout.Children.Add(new TextBlock { Text = "Tag name (e.g. “Prometheus”):", Margin = new Thickness(0, 10, 0, 0) });
         layout.Children.Add(name);

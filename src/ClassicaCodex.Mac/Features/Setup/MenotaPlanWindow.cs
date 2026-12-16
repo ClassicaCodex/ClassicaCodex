@@ -149,9 +149,7 @@ public sealed class MenotaPlanWindow : FeatureWindow
         var confirm = new Button { HorizontalContentAlignment = HorizontalAlignment.Center, Content = "Confirm & Import", Classes = { "accent" }, MinWidth = 170, IsDefault = true };
         confirm.Click += async (_, _) => await ConfirmAsync();
 
-        var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        footer.Children.Add(skip);
-        footer.Children.Add(confirm);
+        var footer = new ButtonRow(null, skip, confirm) { Spacing = 10, Margin = new Thickness(0, 12, 0, 0) };
 
         var top = new StackPanel { Spacing = 10, Margin = new Thickness(0, 0, 0, 12) };
         top.Children.Add(heading);

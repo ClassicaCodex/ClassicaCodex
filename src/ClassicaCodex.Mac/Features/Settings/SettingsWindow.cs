@@ -49,7 +49,8 @@ public sealed class SettingsWindow : FeatureWindow
         MinWidth = 560;
         MinHeight = 480;
 
-        var tabRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Spacing = 4, Margin = new Thickness(0, 10, 0, 8) };
+        // Five tabs of 70 points with 4 between them, or a fifth each of a screen narrower than that.
+        var tabRow = new UniformGrid { Rows = 1, ColumnSpacing = 4, MaxWidth = 5 * 70 + 4 * 4, Margin = new Thickness(0, 10, 0, 8) };
         foreach (var (key, label, glyph) in new[]
                  {
                      (General, "General", "Settings"),
@@ -63,7 +64,7 @@ public sealed class SettingsWindow : FeatureWindow
             content.Children.Add(new PathIcon { Data = Glyphs.Get(glyph), Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Center });
             content.Children.Add(new TextBlock { Text = label, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center });
 
-            var tab = new ToggleButton { Classes = { "toolbar" }, Content = content, Height = 52, MinWidth = 70, Padding = new Thickness(8, 4) };
+            var tab = new ToggleButton { Classes = { "toolbar" }, Content = content, Height = 52, MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 4) };
             var captured = key;
             tab.Click += (_, _) => ShowPane(captured);
             _tabs.Add((key, tab));
@@ -105,6 +106,21 @@ public sealed class SettingsWindow : FeatureWindow
         return stack;
     }
 
+    /// <summary>
+    /// Makes a control <paramref name="width"/> wide, or as wide as the pane
+    /// where there is less room than that, as on a phone. A menu may still
+    /// grow past it for a long choice.
+    /// </summary>
+    private static void UpTo(double width, Control control, StackPanel pane)
+    {
+        pane.SizeChanged += (_, e) =>
+        {
+            var fits = Math.Min(width, e.NewSize.Width);
+            if (control is ComboBox) control.MinWidth = fits;
+            else control.Width = fits;
+        };
+    }
+
     private Control BuildGeneralPane()
     {
         var root = new StackPanel();
@@ -137,7 +153,8 @@ public sealed class SettingsWindow : FeatureWindow
         var collection = Section("Default collection",
             "Collections overlap - Perseus and First1KGreek both carry the Agamemnon, CSEL and the Patrologia Latina share a good deal of Augustine. "
             + "Pick which one a work opens on. A preference, not a filter: the other editions stay in the dropdown.");
-        var picker = new ComboBox { MinWidth = 320 };
+        var picker = new ComboBox();
+        UpTo(320, picker, collection);
         collection.Children.Add(picker);
         root.Children.Add(collection);
         _ = FillCollectionPickerAsync(picker);
@@ -177,8 +194,10 @@ public sealed class SettingsWindow : FeatureWindow
 
         var size = Section("Text size",
             "Polytonic diacritics are what you need to see to look a word up, and they are a few pixels each at a small size.");
-        var source = new Slider { Minimum = ReadingFontSettings.MinimumSize, Maximum = ReadingFontSettings.MaximumSize, Value = ReadingFontSettings.SourceSize, Width = 300, HorizontalAlignment = HorizontalAlignment.Left };
-        var translation = new Slider { Minimum = ReadingFontSettings.MinimumSize, Maximum = ReadingFontSettings.MaximumSize, Value = ReadingFontSettings.TranslationSize, Width = 300, HorizontalAlignment = HorizontalAlignment.Left };
+        var source = new Slider { Minimum = ReadingFontSettings.MinimumSize, Maximum = ReadingFontSettings.MaximumSize, Value = ReadingFontSettings.SourceSize, HorizontalAlignment = HorizontalAlignment.Left };
+        var translation = new Slider { Minimum = ReadingFontSettings.MinimumSize, Maximum = ReadingFontSettings.MaximumSize, Value = ReadingFontSettings.TranslationSize, HorizontalAlignment = HorizontalAlignment.Left };
+        UpTo(300, source, size);
+        UpTo(300, translation, size);
         var sourceLabel = new TextBlock { Classes = { "caption" } };
         var translationLabel = new TextBlock { Classes = { "caption" } };
         var linked = new CheckBox { Content = "Keep the two the same size", IsChecked = ReadingFontSettings.Linked };
@@ -339,7 +358,6 @@ public sealed class SettingsWindow : FeatureWindow
     {
         Text = value ?? string.Empty,
         PasswordChar = '•',
-        MinWidth = 360,
         FontFamily = (FontFamily)Application.Current!.FindResource("Cc.MonoFont")!
     };
 
@@ -414,9 +432,9 @@ public sealed class SettingsWindow : FeatureWindow
         var voices = SpeechService.GetInstalledVoices();
         var picker = new ComboBox
         {
-            MinWidth = 340,
             ItemsSource = voices.Select(v => $"{v.Name}  ({v.CultureDisplayName})").Prepend("The system voice").ToList()
         };
+        UpTo(340, picker, voice);
         var current = SpeechSettings.PreferredVoiceName;
         var index = voices.ToList().FindIndex(v => v.Name == current);
         picker.SelectedIndex = index < 0 ? 0 : index + 1;

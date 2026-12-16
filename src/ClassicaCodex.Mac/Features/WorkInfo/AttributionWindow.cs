@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ClassicaCodex.Core;
+using ClassicaCodex.Mac.Common;
 
 namespace ClassicaCodex.Mac.Features.WorkInfo;
 
@@ -99,14 +100,7 @@ internal sealed class AttributionWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84 };
         cancel.Click += (_, _) => Close();
 
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        right.Children.Add(cancel);
-        right.Children.Add(save);
-
-        var buttons = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-        DockPanel.SetDock(right, Dock.Right);
-        buttons.Children.Add(right);
-        buttons.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { useCatalog } });
+        var buttons = new ButtonRow(useCatalog, cancel, save) { Margin = new Thickness(0, 8, 0, 0) };
 
         var choices = new StackPanel { Spacing = 2, Margin = new Thickness(6, 4, 0, 4) };
         choices.Children.Add(_accepted);

@@ -268,18 +268,11 @@ internal static class Ui
     /// <summary>A row of buttons along the bottom of a window, the default one last.</summary>
     public static Border ButtonBar(Control? left, params Control[] right)
     {
-        var dock = new DockPanel { LastChildFill = true };
-        var buttons = Row(right);
-        buttons.HorizontalAlignment = HorizontalAlignment.Right;
-        DockPanel.SetDock(buttons, Dock.Right);
-        dock.Children.Add(buttons);
-        if (left != null) dock.Children.Add(left);
-
         var bar = new Border
         {
             Padding = new Thickness(16, 10),
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Child = dock
+            Child = new ButtonRow(left, right)
         };
         bar.Bind(Border.BorderBrushProperty, bar.GetResourceObservable("Cc.Rule"));
         return bar;

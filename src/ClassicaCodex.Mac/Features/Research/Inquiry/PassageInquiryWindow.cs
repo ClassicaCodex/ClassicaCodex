@@ -74,14 +74,19 @@ internal sealed class PassageInquiryWindow : ResearchWindow
         var attentionLabel = new TextBlock { Text = "What caught your attention?", Classes = { "h3" }, Margin = new Thickness(0, 0, 0, 6) };
         var questionLabel = new TextBlock { Text = "Draft a question in your own words", Classes = { "h3" }, Margin = new Thickness(0, 14, 0, 6) };
 
+        var directions = new UniformGrid { Columns = 3, Children = { _readClosely, _compare, _researchDirection } };
         var segment = new Border
         {
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(2),
             HorizontalAlignment = HorizontalAlignment.Left,
-            Child = new UniformGrid { Columns = 3, Children = { _readClosely, _compare, _researchDirection } }
+            Child = directions
         };
         segment.Bind(Border.BackgroundProperty, segment.GetResourceObservable("Cc.Hover"));
+
+        // Side by side the three are wider than a phone, where each ran over
+        // the next.
+        Compact.Follow(this, compact => directions.Columns = compact ? 1 : 3);
         _directionHelp.Margin = new Thickness(0, 8, 0, 0);
         var directionLabel = new TextBlock { Text = "Next step", Classes = { "h3" }, Margin = new Thickness(0, 16, 0, 6) };
 
@@ -134,7 +139,7 @@ internal sealed class PassageInquiryWindow : ResearchWindow
     {
         var disclosure = Ui.Muted("Optional: send this passage and your two notes to Gemini for possible questions.");
         _useSuggestion.IsEnabled = false;
-        var tools = Ui.Row(_askAi, _useSuggestion);
+        var tools = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { _askAi, _useSuggestion } };
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("42*,12,58*"), Height = 180 };
         var list = new Border { Classes = { "panel" }, Child = _suggestions };

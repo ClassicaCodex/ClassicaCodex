@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
+using ClassicaCodex.Mac.Common;
 
 namespace ClassicaCodex.Mac.Features.Research;
 
@@ -17,6 +18,10 @@ internal sealed record CheckColumn<T>(string Header, GridLength Width, Func<T, s
 /// Rows rather than a grid of cells, because a candidate's corpus text and
 /// rationale are a few lines long and are the thing being judged: a grid cell
 /// would cut them to one line.
+///
+/// On a phone the columns would leave no room for the widest, which is the one
+/// being judged, so there each candidate is stacked: what wraps comes first, at
+/// the full width, and the short columns follow on a line of their own.
 /// </summary>
 internal sealed class CheckTable<T> : UserControl where T : class
 {
@@ -37,6 +42,7 @@ internal sealed class CheckTable<T> : UserControl where T : class
     private readonly string _checkHeader;
     private readonly IReadOnlyList<CheckColumn<T>> _columns;
     private readonly ListBox _list;
+    private bool _stacked;
     private List<Row> _rows = new();
     private Func<T, bool>? _canCheck;
 
@@ -45,12 +51,7 @@ internal sealed class CheckTable<T> : UserControl where T : class
         _checkHeader = checkHeader;
         _columns = columns;
 
-        var header = BuildGrid();
-        AddCell(header, 0, new TextBlock { Text = checkHeader, Classes = { "caption" }, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-        for (var i = 0; i < columns.Length; i++)
-            AddCell(header, i + 1, new TextBlock { Text = columns[i].Header, Classes = { "caption" }, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-
-        var headerBorder = new Border { Child = header, Padding = new Thickness(10, 7), BorderThickness = new Thickness(0, 0, 0, 1) };
+        var headerBorder = new Border { Child = BuildHeader(), Padding = new Thickness(10, 7), BorderThickness = new Thickness(0, 0, 0, 1) };
         headerBorder.Bind(Border.BackgroundProperty, headerBorder.GetResourceObservable("Cc.PageHeader"));
         headerBorder.Bind(Border.BorderBrushProperty, headerBorder.GetResourceObservable("Cc.Rule"));
 
@@ -69,6 +70,14 @@ internal sealed class CheckTable<T> : UserControl where T : class
         frame.Bind(Border.BorderBrushProperty, frame.GetResourceObservable("Cc.Rule"));
         frame.Bind(Border.BackgroundProperty, frame.GetResourceObservable("Cc.Page"));
         Content = frame;
+
+        Compact.Follow(this, compact =>
+        {
+            if (_stacked == compact) return;
+            _stacked = compact;
+            headerBorder.Child = BuildHeader();
+            Redraw();
+        });
     }
 
     /// <summary>Raised when a box is ticked or cleared.</summary>
@@ -118,13 +127,18 @@ internal sealed class CheckTable<T> : UserControl where T : class
     /// <summary>Redraws the rows after their items changed - an import marking rows done.</summary>
     public void Refresh()
     {
-        var selected = _list.SelectedIndex;
         foreach (var row in _rows)
         {
             row.Enabled = _canCheck?.Invoke(row.Item) ?? true;
             if (!row.Enabled) row.Include = false;
         }
 
+        Redraw();
+    }
+
+    private void Redraw()
+    {
+        var selected = _list.SelectedIndex;
         _list.ItemsSource = null;
         _list.ItemsSource = _rows;
         if (selected >= 0 && selected < _rows.Count) _list.SelectedIndex = selected;
@@ -133,10 +147,31 @@ internal sealed class CheckTable<T> : UserControl where T : class
     private Grid BuildGrid()
     {
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition(Math.Max(48, _checkHeader.Length * 8 + 12), GridUnitType.Pixel));
-        foreach (var column in _columns) grid.ColumnDefinitions.Add(new ColumnDefinition(column.Width));
+        grid.ColumnDefinitions.Add(new ColumnDefinition(_stacked ? 40 : Math.Max(48, _checkHeader.Length * 8 + 12), GridUnitType.Pixel));
+        if (_stacked) grid.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
+        else foreach (var column in _columns) grid.ColumnDefinitions.Add(new ColumnDefinition(column.Width));
         return grid;
     }
+
+    private Control BuildHeader()
+    {
+        // Stacked rows have no columns to name; what the box is for still needs saying.
+        if (_stacked) return HeaderText(_checkHeader);
+
+        var header = BuildGrid();
+        AddCell(header, 0, HeaderText(_checkHeader));
+        for (var i = 0; i < _columns.Count; i++)
+        {
+            var text = HeaderText(_columns[i].Header);
+            text.TextTrimming = TextTrimming.CharacterEllipsis;
+            AddCell(header, i + 1, text);
+        }
+
+        return header;
+    }
+
+    private static TextBlock HeaderText(string text) =>
+        new() { Text = text, Classes = { "caption" }, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
 
     private static void AddCell(Grid grid, int column, Control control)
     {
@@ -155,6 +190,12 @@ internal sealed class CheckTable<T> : UserControl where T : class
             CheckedChanged?.Invoke();
         };
         AddCell(grid, 0, box);
+
+        if (_stacked)
+        {
+            AddCell(grid, 1, BuildStack(row));
+            return grid;
+        }
 
         for (var i = 0; i < _columns.Count; i++)
         {
@@ -175,5 +216,32 @@ internal sealed class CheckTable<T> : UserControl where T : class
         }
 
         return grid;
+    }
+
+    /// <summary>
+    /// A candidate at the width of a phone. Nothing is cut short, because a
+    /// phone has no pointer to rest on it and bring up the rest.
+    /// </summary>
+    private Control BuildStack(Row row)
+    {
+        var stack = new StackPanel { Spacing = 4, Margin = new Thickness(0, 4, 0, 4) };
+        foreach (var column in _columns.Where(c => c.Wrap))
+        {
+            var text = new TextBlock { Text = column.Text(row.Item), TextWrapping = TextWrapping.Wrap };
+            if (string.IsNullOrWhiteSpace(text.Text)) continue;
+            if (column.Source) text.Classes.Add("source");
+            if (stack.Children.Count == 0) text.FontWeight = FontWeight.SemiBold;
+            stack.Children.Add(text);
+        }
+
+        var rest = _columns.Where(c => !c.Wrap)
+            .Select(c => (c.Header, Text: c.Text(row.Item)))
+            .Where(c => !string.IsNullOrWhiteSpace(c.Text) && c.Text != "—")
+            .Select(c => $"{c.Header}: {c.Text}");
+        stack.Children.Add(new TextBlock { Text = string.Join("  ·  ", rest), Classes = { "caption" }, TextWrapping = TextWrapping.Wrap });
+
+        if (!row.Enabled)
+            foreach (var text in stack.Children) text.Classes.Add("faint");
+        return stack;
     }
 }

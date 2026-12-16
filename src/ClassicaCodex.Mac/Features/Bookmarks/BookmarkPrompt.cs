@@ -26,7 +26,8 @@ internal static class BookmarkPrompt
         var window = new Window
         {
             Title = "Bookmark This Line",
-            SizeToContent = SizeToContent.WidthAndHeight,
+            Width = 464,
+            SizeToContent = SizeToContent.Height,
             CanResize = false,
             CanMinimize = false,
             CanMaximize = false,
@@ -36,7 +37,6 @@ internal static class BookmarkPrompt
 
         var noteBox = new TextBox
         {
-            Width = 420,
             Height = 120,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap
@@ -68,7 +68,7 @@ internal static class BookmarkPrompt
         buttons.Children.Add(cancel);
         buttons.Children.Add(ok);
 
-        var layout = new StackPanel { Margin = new Thickness(22, 20, 22, 18), Spacing = 6, Width = 420 };
+        var layout = new StackPanel { Margin = new Thickness(22, 20, 22, 18), Spacing = 6 };
         layout.Children.Add(TagPrompt.Preview(previewText));
         layout.Children.Add(new TextBlock { Text = "Note (optional):", Margin = new Thickness(0, 10, 0, 0) });
         layout.Children.Add(noteBox);
