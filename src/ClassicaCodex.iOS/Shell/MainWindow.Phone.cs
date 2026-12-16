@@ -90,6 +90,7 @@ public partial class MainWindow
             var shown = _showingTranslation ? _translationPane : _originalPane;
             var other = Counterpart(shown);
             var row = _narrow && _panesLinked ? ReaderPageMatch.RowShowing(shown, other) : -1;
+            var top = shown.TopIndex;
 
             _narrow = narrow;
             _libraryPageOpen = false;
@@ -102,6 +103,13 @@ public partial class MainWindow
             Dispatcher.UIThread.Post(() =>
             {
                 if (row >= 0) other.OpenAt(row);
+
+                // The page that was showing has its lines broken anew, and can
+                // come out somewhere else: a window made wide again went from
+                // book 9 of Murray's Iliad to book 6. Left alone if it did not,
+                // since the reader may be well into a long passage.
+                UpdateLayout();
+                if (top >= 0 && shown.TopIndex != top) shown.OpenAt(top);
 
                 // Behind OpenAt's own scroll, and laid out so that the last of
                 // it has been reported before the pages follow each other again.
