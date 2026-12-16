@@ -93,6 +93,12 @@ public sealed class ReaderPane : UserControl
             Classes = { "reader" },
             SelectionMode = SelectionMode.Single,
             Padding = new Thickness(6, 8),
+            // Whatever selects a passage here also says where the page goes.
+            // Left on, the list first scrolled to the passage its own way,
+            // which can draw every passage between: ten thousand lines of the
+            // Iliad for one search result, and the other page sent after it
+            // twice. The arrow keys do their own scrolling and keep it.
+            AutoScrollToSelectedItem = false,
             // The template is asked for a null item while the list is being cleared
             // - switching works, showing a message - and answers it with nothing.
             ItemTemplate = new FuncDataTemplate<PassageRow>((row, _) => row == null ? new Border() : BuildRow(row), supportsRecycling: false)
@@ -353,7 +359,7 @@ public sealed class ReaderPane : UserControl
 
     private bool FillsHalfThePage(int index)
     {
-        if (_scroller == null || _list.ContainerFromIndex(index) is not { } container) return false;
+        if (_scroller == null || Drawn(index) is not { } container) return false;
         if (container.TranslatePoint(new Point(0, 0), _scroller) is not { } top) return false;
 
         var page = _scroller.Viewport.Height;
@@ -408,46 +414,102 @@ public sealed class ReaderPane : UserControl
     /// In passes, because one is not enough. The list knows the height of
     /// the passages it has drawn and guesses the rest, so moving to a
     /// passage it has not drawn lands where the guess put it; drawing what is
-    /// now on screen corrects the guess and moves the passage. A prose
-    /// translation whose paragraphs differ in length by a factor of ten
-    /// landed thirty passages short of the Greek on the first pass. Each pass
+    /// now on screen corrects the guess and moves the passage. Each pass
     /// measures what the last one revealed.
     ///
-    /// A passage far from the ones drawn is reached by setting the offset,
-    /// not by the list's ScrollIntoView. That draws every passage on the way:
-    /// 37,000 of them to reach the middle of the Iliad scholia and come back,
-    /// which took six seconds, and Livy's last chapter took thirty-eight with
-    /// both pages following. Setting the offset draws only what lands on
-    /// screen, so the distance left is estimated from the passages drawn
-    /// there, and the next pass looks again.
+    /// The other page is told once, at the end. Told of every pass, it went
+    /// after each in turn, and laying it out moved this page again.
     /// </remarks>
     public void ScrollToTop(int index)
     {
         if (_scroller == null || index < 0 || index >= _rows.Count) return;
 
-        for (var pass = 0; pass < 10; pass++)
+        var outermost = !_placing;
+        _placing = true;
+        try
         {
-            _list.UpdateLayout();
-
-            double distance;
-            if (_list.ContainerFromIndex(index) is { } container)
+            for (var pass = 0; pass < 10; pass++)
             {
+                _list.UpdateLayout();
+
+                if (Drawn(index) is not { } container)
+                {
+                    if (IsNearDrawn(index) || !GoFar(index)) _list.ScrollIntoView(index);
+                    continue;
+                }
+
                 if (container.TranslatePoint(new Point(0, 0), _scroller) is not { } position) return;
-                distance = position.Y - TopInset;
+                var distance = position.Y - TopInset;
                 if (Math.Abs(distance) < 1) return;
-            }
-            else if (IsNearDrawn(index) || !TryEstimateDistance(index, out distance))
-            {
-                _list.ScrollIntoView(index);
-                continue;
-            }
 
-            var before = _scroller.Offset.Y;
-            _scroller.Offset = new Vector(_scroller.Offset.X, Math.Max(0, before + distance));
+                var before = _scroller.Offset.Y;
+                _scroller.Offset = new Vector(_scroller.Offset.X, Math.Max(0, before + distance));
 
-            // At the end of the text the last passages cannot reach the top.
-            if (Math.Abs(_scroller.Offset.Y - before) < 0.5) return;
+                // At the end of the text the last passages cannot reach the top.
+                if (Math.Abs(_scroller.Offset.Y - before) < 0.5) return;
+            }
         }
+        finally
+        {
+            if (outermost)
+            {
+                _placing = false;
+                TopChanged?.Invoke(this);
+            }
+        }
+    }
+
+    /// <summary>The page is being scrolled to a passage, and is not yet where it is going.</summary>
+    private bool _placing;
+
+    /// <summary>
+    /// The row of a passage where it stands on the page, or null if it is not
+    /// among the rows drawn there.
+    /// </summary>
+    /// <remarks>
+    /// Not the list's ContainerFromIndex. That also answers with the selected
+    /// passage's row, which the list keeps however far off the page it is, at a
+    /// place it has guessed. Measured from there, a search result was scrolled
+    /// to and then away from: a jump in Ammianus ended five hundred passages on.
+    /// </remarks>
+    private Control? Drawn(int index) =>
+        _list.GetRealizedContainers().FirstOrDefault(container => _list.IndexFromContainer(container) == index);
+
+    /// <summary>
+    /// Scrolls to about where a passage far from the ones drawn must be, so
+    /// that it is drawn. False where no row has been drawn to reckon from.
+    /// </summary>
+    /// <remarks>
+    /// Not by the list's ScrollIntoView, which can draw every passage on the
+    /// way: 37,000 of them to reach the middle of the Iliad scholia and come
+    /// back, which took six seconds.
+    ///
+    /// By way of the top, because only there does the list know where a row is.
+    /// Sent to an offset with none of its rows at it, it divides the offset by
+    /// the average height of the rows it last drew and starts from that
+    /// passage. From the top this is the same sum as the one done here, and
+    /// the passage comes out where it was looked for. From the middle of a
+    /// text, the rows drawn are already at places an earlier guess gave them.
+    /// Reckoned from those, with two or three paragraphs of prose to a page to
+    /// take an average of, ten passes could end with the passage not found.
+    ///
+    /// Measured twice there, because the list reckons how long the text is
+    /// before it draws, from the rows it is leaving. Coming from short ones it
+    /// made the text too short to hold the offset asked for, and the page
+    /// stopped at the last passage.
+    /// </remarks>
+    private bool GoFar(int index)
+    {
+        _scroller!.Offset = new Vector(_scroller.Offset.X, 0);
+        _list.UpdateLayout();
+        _list.ItemsPanelRoot?.InvalidateMeasure();
+        _list.UpdateLayout();
+
+        var heights = _list.GetRealizedContainers().Select(row => row.DesiredSize.Height).Where(height => height > 0).ToList();
+        if (heights.Count == 0) return false;
+
+        _scroller.Offset = new Vector(_scroller.Offset.X, (index + 0.5) * heights.Average());
+        return true;
     }
 
     /// <summary>
@@ -477,29 +539,8 @@ public sealed class ReaderPane : UserControl
         ScrollToTop(Math.Max(0, index - 2));
         if (_scroller == null) return;
 
-        var position = _list.ContainerFromIndex(index)?.TranslatePoint(new Point(0, 0), _scroller);
+        var position = Drawn(index)?.TranslatePoint(new Point(0, 0), _scroller);
         if (position == null || position.Value.Y > _scroller.Viewport.Height / 2) ScrollToTop(index);
-    }
-
-    /// <summary>
-    /// How far down the page <paramref name="index"/> starts, reckoned from
-    /// the first passage drawn and the average height of those drawn.
-    /// </summary>
-    private bool TryEstimateDistance(int index, out double distance)
-    {
-        distance = 0;
-        var drawn = _list.GetRealizedContainers()
-            .Select(c => (Index: _list.IndexFromContainer(c), Control: c))
-            .Where(d => d.Index >= 0 && d.Control.Bounds.Height > 0)
-            .ToList();
-        if (drawn.Count == 0) return false;
-
-        var first = drawn.MinBy(d => d.Index);
-        if (first.Control.TranslatePoint(new Point(0, 0), _scroller!) is not { } top) return false;
-
-        var average = drawn.Average(d => d.Control.Bounds.Height);
-        distance = top.Y + (index - first.Index) * average - TopInset;
-        return true;
     }
 
     /// <summary>The citation of the selected passage, as the footer shows it.</summary>
@@ -509,7 +550,12 @@ public sealed class ReaderPane : UserControl
     {
         if (_scroller != null) return;
         _scroller = _list.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-        if (_scroller != null) _scroller.ScrollChanged += (_, _) => TopChanged?.Invoke(this);
+        if (_scroller == null) return;
+
+        _scroller.ScrollChanged += (_, _) =>
+        {
+            if (!_placing) TopChanged?.Invoke(this);
+        };
     }
 
     private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
