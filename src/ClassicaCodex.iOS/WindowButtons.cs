@@ -65,10 +65,12 @@ internal static class WindowButtons
 
             // A window made full screen by its green button keeps the insets it
             // had (iPadOS 26.5). They ask for the buttons' room after the
-            // buttons have gone to the menu bar.
+            // buttons have gone to the menu bar, and leave out the status bar
+            // if the window was clear of it.
             var outOfDate = asked && FillsScreen(window);
 
             _host.WindowButtons = asked && !outOfDate ? new Avalonia.Size(across, down) : default;
+            _host.StatusBar = outOfDate ? window.WindowScene?.StatusBarManager?.StatusBarFrame.Height ?? 0 : 0;
         }
 
         private static bool FillsScreen(UIWindow window)

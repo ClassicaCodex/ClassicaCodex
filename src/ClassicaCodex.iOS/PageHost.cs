@@ -35,6 +35,7 @@ public sealed class PageHost : Panel
     private Thickness _safeArea;
     private double _keyboard;
     private Size _windowButtons;
+    private double _statusBar;
 
     public PageHost()
     {
@@ -128,8 +129,24 @@ public sealed class PageHost : Panel
 
     public event EventHandler? WindowButtonsChanged;
 
+    /// <summary>
+    /// The height of the status bar while the safe area is known to leave it
+    /// out, and otherwise nothing: see WindowButtons.cs, which sets it.
+    /// </summary>
+    public double StatusBar
+    {
+        get => _statusBar;
+        set
+        {
+            if (value == _statusBar) return;
+
+            _statusBar = value;
+            ApplySafeArea(_safeArea);
+        }
+    }
+
     private Thickness FrameMargin =>
-        new(_safeArea.Left, _safeArea.Top, _safeArea.Right, Math.Max(_safeArea.Bottom, _keyboard));
+        new(_safeArea.Left, Math.Max(_safeArea.Top, _statusBar), _safeArea.Right, Math.Max(_safeArea.Bottom, _keyboard));
 
     private void ApplySafeArea(Thickness padding)
     {
