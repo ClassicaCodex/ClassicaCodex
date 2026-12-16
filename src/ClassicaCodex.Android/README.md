@@ -1,8 +1,8 @@
 # Classica Codex for Android tablets and phones
 
 This is the Mac front end running on Android, as `src/ClassicaCodex.iOS` runs it on
-an iPad. It is a proof of concept, not a product. It has run only in Google's
-emulators, never on a real tablet or phone.
+an iPad. It is a proof of concept, not a product. Nearly all of its testing was in
+Google's emulators. It has been opened on one real device, without a library.
 
 It holds little code of its own. `ClassicaCodex.Android.csproj` compiles every file
 in `src/ClassicaCodex.Mac` where it is, and the touch layer from the iOS project:
@@ -38,6 +38,11 @@ tablet. `SystemWords.Android.cs`, in the Mac project, rewords what the iPad says
   name for each face. `serif` is Noto Serif, which has polytonic Greek.
 - **Margins.** Android reports its bars before Avalonia knows the screen's density,
   so the first answer is too large. `PageHost` asks again when the page has its size.
+- **The strips behind the clock and the Home bar.** Android 15 gives an app the whole
+  screen and an earlier one has to be asked, or it colours the strips itself and
+  reports every control to a screen reader too high, by the height of the top one.
+  Avalonia asks by calling the bars translucent, which Android answers with a grey
+  over each, so `MainActivity.ClearBars` takes that off again.
 - **Back.** The button sends a key and a swipe does not, so test both. With nothing
   left to close, the app steps aside as it does for Home. Letting Android end the
   screen lost the reader's place.
@@ -100,9 +105,14 @@ the Agamemnon.
 
 The package is 115 MB, and its native libraries are aligned for 16 KB pages.
 
+On December 16, 2026, on an AYN Thor, a handheld with Android 13 and a screen of
+832 × 468 points, held sideways: it installs, opens in under two seconds, and shows
+the welcome page, All Tools, the sidebar and Settings, light and dark. Back, the
+on-screen keyboard, and leaving the app and returning all work.
+
 ## What was not tested
 
-- Any real device, any Android before 16, and the x86 package
+- Setup and reading on a real device, any Android before 13, and the x86 package
 - Read Aloud, saving an API key, AI requests, importing a file and the maps
 - Choose Collections, beyond opening it
 - Android ending the app during setup, or rebuilding its screen while the app runs,

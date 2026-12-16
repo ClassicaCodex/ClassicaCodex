@@ -49,7 +49,11 @@ public sealed class MobileApp : App
             UseAndroidFonts();
 
             var host = new PageHost();
-            host.AttachedToVisualTree += (_, _) => ListenForBack(host);
+            host.AttachedToVisualTree += (_, _) =>
+            {
+                DrawBehindBars(host);
+                ListenForBack(host);
+            };
             single.MainView = host;
 
             await LaunchLibrary.OpenDeviceAsync(MacDataFolder.DeviceLibrary);
@@ -63,6 +67,22 @@ public sealed class MobileApp : App
 
     /// <summary>Android may end the app without another word once it is off the screen.</summary>
     public static void LeavingScreen() => _main?.SavePreferences();
+
+    /// <summary>
+    /// Asks for the whole screen, the strips behind the clock and the Home bar
+    /// with it. Android 15 gives every app that and an earlier one only an app
+    /// that asks, and colours the strips itself otherwise. It also starts the
+    /// page below the top one, which Avalonia does not allow for when it tells
+    /// a screen reader where things are. PageHost keeps the pages clear of both.
+    /// </summary>
+    private static void DrawBehindBars(PageHost host)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(35)) return;
+        if (Avalonia.Controls.TopLevel.GetTopLevel(host)?.InsetsManager is not { } bars) return;
+
+        bars.DisplayEdgeToEdgePreference = true;
+        MainActivity.Current?.ClearBars();
+    }
 
     /// <summary>
     /// The system's Back, by button or swipe, closes an open menu, or goes back
