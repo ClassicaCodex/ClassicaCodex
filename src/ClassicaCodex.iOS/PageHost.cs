@@ -28,12 +28,13 @@ public sealed class PageHost : Panel
     /// <summary>Room kept around a dialog, so it reads as a card on any size of screen.</summary>
     private const double CardMargin = 24;
 
-    private readonly List<(PageWindow Page, Control Frame)> _stack = new();
+    private readonly List<(PageWindow Page, Control Frame, Action<Size>? StepAside)> _stack = new();
     private readonly Button _wayBack;
     private readonly StackPanel _wayBackBar;
     private PageWindow? _home;
     private Thickness _safeArea;
     private double _keyboard;
+    private Size _windowButtons;
 
     public PageHost()
     {
@@ -105,6 +106,28 @@ public sealed class PageHost : Panel
         SizeChanged += (_, _) => ApplySafeArea(insets.SafeAreaPadding);
     }
 
+    /// <summary>
+    /// How far across and down the system's own window buttons reach into the
+    /// pages, from the top left corner of the safe area: an iPad app in a window
+    /// has them there. Nothing where there are none, as in full screen, on a
+    /// phone and on Android. The main window makes room for them itself, and
+    /// every frame put round another page has a way to.
+    /// </summary>
+    public Size WindowButtons
+    {
+        get => _windowButtons;
+        set
+        {
+            if (value == _windowButtons) return;
+
+            _windowButtons = value;
+            foreach (var entry in _stack) entry.StepAside?.Invoke(value);
+            WindowButtonsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public event EventHandler? WindowButtonsChanged;
+
     private Thickness FrameMargin =>
         new(_safeArea.Left, _safeArea.Top, _safeArea.Right, Math.Max(_safeArea.Bottom, _keyboard));
 
@@ -131,14 +154,15 @@ public sealed class PageHost : Panel
             return;
         }
 
-        var frame = _stack.Count == 0
-            ? page
+        var (frame, stepAside) = _stack.Count == 0
+            ? (page, null)
             : IsCard(page) ? DialogFrame(page) : PageFrame(page);
 
         if (_stack.Count > 0) _stack[^1].Page.RaiseDeactivated();
         _home ??= page;
-        _stack.Add((page, frame));
+        _stack.Add((page, frame, stepAside));
         frame.Margin = FrameMargin;
+        stepAside?.Invoke(_windowButtons);
         Children.Add(frame);
         ShowWayBack();
 
@@ -203,9 +227,9 @@ public sealed class PageHost : Panel
     /// <summary>
     /// A tool: the whole screen, under a bar with its title and a way back. A
     /// dialog on a page says Close, because setup has a Back of its own that
-    /// goes to the step before.
+    /// goes to the step before. The system's window buttons go to the left of it.
     /// </summary>
-    private static Control PageFrame(PageWindow page)
+    private static (Control Frame, Action<Size> StepAside) PageFrame(PageWindow page)
     {
         var close = new Button
         {
@@ -251,7 +275,7 @@ public sealed class PageHost : Panel
 
         var dock = new DockPanel { Children = { barBorder, scroller } };
         dock.Bind(BackgroundProperty, dock.GetResourceObservable("Cc.Window"));
-        return dock;
+        return (dock, buttons => barBorder.Padding = new Thickness(buttons.Width, 0, 0, 0));
     }
 
     /// <summary>
@@ -288,8 +312,11 @@ public sealed class PageHost : Panel
         visual is ListBox or TextBox or TreeView or ComboBox or DataGrid
         || visual is ScrollViewer { HorizontalScrollBarVisibility: not ScrollBarVisibility.Disabled };
 
-    /// <summary>A dialog: a card over a dimmed page, as big as it asks for and no bigger than the screen.</summary>
-    private static Control DialogFrame(PageWindow page)
+    /// <summary>
+    /// A dialog: a card over a dimmed page, as big as it asks for and no bigger
+    /// than the screen, or than what is left of it below the system's window buttons.
+    /// </summary>
+    private static (Control Frame, Action<Size> StepAside) DialogFrame(PageWindow page)
     {
         var card = new Border
         {
@@ -317,12 +344,18 @@ public sealed class PageHost : Panel
         dim.Children.Add(card);
 
         // A size a dialog asks for is honoured only as far as the screen goes.
-        dim.SizeChanged += (_, e) =>
-        {
-            card.MaxWidth = Math.Max(0, e.NewSize.Width - CardMargin);
-            card.MaxHeight = Math.Max(0, e.NewSize.Height - CardMargin);
-        };
+        dim.SizeChanged += (_, e) => Fit(e.NewSize);
 
-        return dim;
+        return (dim, buttons =>
+        {
+            card.Margin = new Thickness(0, buttons.Height, 0, 0);
+            if (dim.Bounds.Height > 0) Fit(dim.Bounds.Size);
+        });
+
+        void Fit(Size screen)
+        {
+            card.MaxWidth = Math.Max(0, screen.Width - CardMargin);
+            card.MaxHeight = Math.Max(0, screen.Height - CardMargin - card.Margin.Top);
+        }
     }
 }

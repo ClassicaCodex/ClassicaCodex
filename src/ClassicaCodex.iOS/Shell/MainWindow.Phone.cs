@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ClassicaCodex.Core;
+using ClassicaCodex.iOS;
 using ClassicaCodex.Mac.Common;
 using ClassicaCodex.Mac.Platform;
 
@@ -27,9 +28,10 @@ namespace ClassicaCodex.Mac.Shell;
 /// - the toolbar keeps the library, Back, Forward, Search and the tools, and
 ///   puts the rest under More.
 ///
-/// An iPad wider than that is not changed by anything here. None of it is
-/// saved: the sidebar's width, whether it shows and how the two pages share
-/// the width are the wide layout's settings.
+/// An iPad wider than that is not changed by anything here, except to make room
+/// for the system's window buttons when it has them. None of it is saved: the
+/// sidebar's width, whether it shows and how the two pages share the width are
+/// the wide layout's settings.
 /// </summary>
 public partial class MainWindow
 {
@@ -39,6 +41,12 @@ public partial class MainWindow
     /// points wide; an iPhone on its side is 874 or more.
     /// </summary>
     internal const double NarrowWidth = 700;
+
+    /// <summary>
+    /// The least the toolbar is left with beside the system's window buttons,
+    /// the width of a small iPhone. With less there is no room for the title.
+    /// </summary>
+    private const double ToolbarRoom = 375;
 
     private bool _narrow;
     private bool _libraryPageOpen;
@@ -57,6 +65,9 @@ public partial class MainWindow
     private Control? _contentColumn;
     private Control? _libraryBar;
     private Button? _moreButton;
+
+    /// <summary>The toolbar's height in the markup, which the system's window buttons can add to.</summary>
+    private double _toolbarHeight;
 
     /// <summary>The two pages' widths in the wide layout, kept while the narrow one replaces them.</summary>
     private (GridLength Original, GridLength Translation)? _wideShares;
@@ -121,6 +132,10 @@ public partial class MainWindow
             }, DispatcherPriority.Background);
         };
 
+        _toolbarHeight = Toolbar.Height;
+        PageHost.Current.WindowButtonsChanged += (_, _) => StepAsideForWindowButtons();
+        SizeChanged += (_, _) => StepAsideForWindowButtons();
+
         ArrangeForWidth();
     }
 
@@ -132,6 +147,7 @@ public partial class MainWindow
         ArrangeLibrary();
         ArrangeReader();
         ArrangeToolbar();
+        StepAsideForWindowButtons();
     }
 
     partial void ToggleLibraryPage(ref bool handled)
@@ -269,6 +285,31 @@ public partial class MainWindow
             button.IsVisible = !_narrow;
 
         _moreButton!.IsVisible = _narrow;
+    }
+
+    /// <summary>
+    /// Keeps what is in the window's top left corner out from under the system's
+    /// window buttons, as UpdateTrafficLightInset does on the Mac. That is the
+    /// sidebar's Library and Tools, or the toolbar when the sidebar is not a
+    /// column beside it. The library as a page needs nothing: its bar has only
+    /// Done in it, at the other end.
+    ///
+    /// The toolbar starts after the buttons, and in a window too narrow for that
+    /// it goes below them.
+    /// </summary>
+    private void StepAsideForWindowButtons()
+    {
+        var buttons = PageHost.Current.WindowButtons;
+        var sidebarInCorner = !LibraryIsPage && SidebarHost.IsVisible;
+
+        SidebarTitleRow.IsVisible = sidebarInCorner && buttons.Height > 0;
+        SidebarTitleRow.Height = buttons.Height;
+
+        var below = !sidebarInCorner && Bounds.Width - buttons.Width < ToolbarRoom ? buttons.Height : 0;
+        var beside = !sidebarInCorner && below == 0 ? buttons.Width : 0;
+
+        Toolbar.Height = _toolbarHeight + below;
+        ToolbarContent.Margin = new Thickness(Math.Max(10, beside), below, 12, 0);
     }
 
     /// <summary>Original and Translation, drawn as the sidebar draws Library and Tools.</summary>

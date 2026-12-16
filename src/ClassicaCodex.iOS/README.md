@@ -13,6 +13,7 @@ What it adds is what a device with no windows needs:
 | `GlobalUsings.cs` | Sends `Window` and `TopLevel` to `PageWindow` for every shared file. This is why the 83 tool windows needed no changes. |
 | `PageWindow.cs` | Offers the members of `Window` that the shared code uses. |
 | `PageHost.cs` | The app's one view. Shows a tool as a full-screen page and a dialog as a card, and keeps both clear of the status bar. A jump to a passage brings the reader over the tool, which stays as it was, with a way back floating over the reader. A tool too wide for the screen scrolls sideways. |
+| `WindowButtons.cs` | Finds the room the system's red, yellow and green buttons take in the corner of a window, on iPadOS 26 and later. `PageHost` moves a tool's Back past them and keeps a dialog below them. `Shell/MainWindow.Phone.cs` moves the toolbar past them, or below them in a window under about 440 points, and gives the sidebar a strip for them. |
 | `TouchGestures.cs` | Selects the line under a long-press, because the line menu acts on the selected line. |
 | `TouchTargets.cs` | Makes every control big enough for a finger, as styles added after the theme. |
 | `TouchWords.cs` | Rewords the interface for a finger as it is shown, using `SystemWords.ForTouch`. |
@@ -245,6 +246,11 @@ Pro Max with the full one:
 - The Concordance, with the tapped line's source and citation below the results
 - Help, Setup's choice, Choose Collections, Export Passage, Alphabet and All Tools
 - The same windows on an 11-inch iPad, unchanged
+
+In a window on the 11-inch iPad simulator, on iPadOS 26.5, from the smallest the
+system allows (375 by 486 points) to one about 1,025 by 740: Library,
+Back and Forward, the Library/Tools switch, a tool's Back and a dialog, all clear of
+the window buttons. Nothing earlier or later than 26.5 has been tried in a window.
 
 A sweep opens every window it can reach, in both orientations of an 11-inch iPad.
 It reached 79 of the 82 window classes with no crashes, and none took more than

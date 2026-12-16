@@ -45,6 +45,7 @@ public sealed class MobileApp : App
             SettleMediumWeight();
 
             var host = new PageHost();
+            host.AttachedToVisualTree += (_, _) => WindowButtons.Follow(host);
             single.MainView = host;
 
             // A library that won't open is reported once the page is up, with
