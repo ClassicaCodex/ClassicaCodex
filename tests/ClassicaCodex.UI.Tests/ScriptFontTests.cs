@@ -280,4 +280,48 @@ public class ScriptFontTests
         Assert.True(ScriptFonts.ContainsArabic(text));
         Assert.True(ScriptFonts.IsRightToLeft(new[] { Line(text) }));
     }
+
+    /// <summary>
+    /// A few letters of another script do not turn the text around them. Some
+    /// Greek editions have the Arabic letter U+0772 where a numeral should have
+    /// a line over it, and some translations quote a word of Hebrew; either
+    /// had the whole edition drawn right to left.
+    /// </summary>
+    [Theory]
+    [InlineData("μέχρι εὐθυνῶν, ἐγγυητὰς δ\u0772 ἐκ τοῦ αὐτοῦ τέλους")]
+    [InlineData("\u0772ζῷον λογικὸν θνητόν")]
+    [InlineData("יום the day of which it is written, and the evening before it")]
+    public void OneLetterDoesNotTurnTheTextAroundIt(string text)
+    {
+        var edition = new[] { Line(text), Line("μῆνιν ἄειδε θεά") };
+
+        Assert.False(ScriptFonts.IsRightToLeft(new[] { Line(text) }));
+        Assert.False(ScriptFonts.IsRightToLeft(edition));
+        Assert.Null(ScriptFonts.FamilyFor(edition));
+    }
+
+    /// <summary>
+    /// Nor does a little Greek or Latin turn Hebrew or Arabic. The Hebrew is
+    /// pointed, so it has more marks than letters, and only its letters are to
+    /// be counted.
+    /// </summary>
+    [Theory]
+    [InlineData("LXX: " + Hebrew)]
+    [InlineData("ποιητική كتاب أرسطوطالس فى الشعراء")]
+    public void AFewGreekOrLatinLettersDoNotTurnHebrewOrArabic(string text) =>
+        Assert.True(ScriptFonts.IsRightToLeft(new[] { Line("LXX"), Line(text) }));
+
+    /// <summary>
+    /// Cuneiform and hieroglyphs are the other way about: what they need is a
+    /// font that has them, so one sign is enough. The German translations of
+    /// Egyptian texts have the brackets of the royal names in hieroglyphs.
+    /// </summary>
+    [Fact]
+    public void OneHieroglyphInATranslationIsStillFound()
+    {
+        var translation = new[] { Line("Stele"), Line("Der König \U00013379Cheperkare\U0001337A, er lebe ewig") };
+
+        Assert.True(ScriptFonts.NeedsEgyptian(translation));
+        Assert.False(ScriptFonts.IsRightToLeft(translation));
+    }
 }
