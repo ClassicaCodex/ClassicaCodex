@@ -75,7 +75,7 @@ Collate Editions
 
    Nothing here says which reading is right. That is not a question the app can answer and it does not pretend to.
 
-Scrolling and selection are synced between the two pages. That works best on verse, where a translation keeps roughly the same line structure as the original. Prose translations often carry far fewer citation points than the original does, so the two sides drift apart; that's how the texts were digitized, not a fault in the alignment. The chain-link button in the toolbar turns that off, and so does View > Link the Two Pages: linked panes suit verse, where a translation keeps roughly the original's line structure, but on prose one Greek sentence can become three English ones and the two sides drift apart until the mirroring is dragging you away from the line you were reading. Your choice is remembered.
+Scrolling and selection are synced between the two pages, by citation: a line of the original brings up the passage of the translation with the same number, or the section it falls in. Many translations are numbered less finely than the original, one section to thirty lines or more, so within a long section you may have to scroll the translation yourself; the original stays where it is while you do. A few translations are numbered in a way of their own, Cicero's letters among them, and those two pages do not follow each other. The chain-link button in the toolbar turns the link off, and so does View > Link the Two Pages, for reading the two at different places. Your choice is remembered.
 
 Hover any line to see its citation reference.
 

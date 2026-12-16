@@ -153,19 +153,21 @@ public partial class MainWindow
         RememberReadingPosition(source, index);
         if (!_panesLinked) return;
 
+        // By citation: row for row, line 9 of the Iliad selected the ninth
+        // section of Murray's translation, which is line 285. A page with no
+        // such passage has nothing selected, rather than something else.
         var target = Counterpart(source);
-        if (index < 0 || index >= target.Count) return;
-
-        target.SelectOnly(index);
-        target.EnsureVisible(index);
+        var row = ReaderPageMatch.RowHolding(source, index, target);
+        target.SelectOnly(row);
+        if (row >= 0) MoveFollower(target, () => target.EnsureVisible(row));
     }
 
     /// <summary>
     /// Scrolling one pane scrolls the other to the same passage. By passage,
     /// not by pixel: the two editions set their text at different lengths, and
     /// a pixel offset would drift a line further apart at every paragraph.
-    /// A pane with no such passage - a shorter edition, a message - is no
-    /// reason to move the other.
+    /// The same passage is the one cited alike, not the one in the same row,
+    /// and a pane with nothing numbered alike is no reason to move the other.
     /// </summary>
     private void OnPaneTopChanged(ReaderPane source)
     {
@@ -206,12 +208,15 @@ public partial class MainWindow
         var target = Counterpart(leader);
         if (target.Count == 0) return;
 
-        var ordinal = leader.TopIndex;
-        if (ordinal < 0 || ordinal >= target.Count) return;
-        if (target.TopIndex == ordinal) return;
+        var row = ReaderPageMatch.RowToFollow(leader, target);
+        if (row >= 0) MoveFollower(target, () => target.ScrollToTop(row));
+    }
 
+    /// <summary>Scrolls a page because the other one moved, which must not move the other in turn.</summary>
+    private void MoveFollower(ReaderPane target, Action move)
+    {
         _scrollFollower = target;
-        target.ScrollToTop(ordinal);
+        move();
 
         // Released after layout has run, so the scroll this causes in the
         // other pane is not taken for the reader scrolling it.
@@ -324,7 +329,7 @@ public partial class MainWindow
         if (row < 0) return false;
 
         pane.SelectOnly(row);
-        Dispatcher.UIThread.Post(() => pane.ScrollToTop(Math.Max(0, row - 2)), DispatcherPriority.Background);
+        Dispatcher.UIThread.Post(() => pane.ScrollToPassage(row), DispatcherPriority.Background);
         return true;
     }
 
