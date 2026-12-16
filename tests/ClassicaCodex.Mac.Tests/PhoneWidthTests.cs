@@ -318,6 +318,46 @@ public class PhoneWidthTests
         Assert.True(shown > 0);
     }
 
+    /// <summary>
+    /// The longest things a status line says, above the buttons of a dialog and
+    /// along the foot of a tool. A phone shows all of it; a window keeps it to a
+    /// line, so that nothing above it moves.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(Phone, true)]
+    [InlineData(NarrowPhone, true)]
+    [InlineData(700, false)]
+    public async Task A_status_line_is_whole_on_a_phone_and_one_line_in_a_window(double width, bool phone)
+    {
+        const string said = "Created the selected AI-proposed project with reviewable questions, hypotheses, experiments, and reading leads.";
+        var beside = Ui.Status();
+        var along = Ui.Status();
+        beside.Text = along.Text = "Ready.";
+        var bar = Ui.ButtonBar(beside, new Button { Content = "Close", MinWidth = 84 }, new Button { Content = "Import Selected" });
+        var strip = Ui.StatusBar(along);
+        var window = new Window { Width = width, Height = 400, Content = new StackPanel { Children = { bar, strip } } };
+        window.Show();
+        await Screens.Settle(3);
+        var before = strip.Bounds.Height;
+
+        // Set once it is showing, as a tool does when a step is done.
+        beside.Text = along.Text = said;
+        await Screens.Settle(3);
+
+        AssertButtonsClear(window);
+        foreach (var line in new[] { beside, along })
+        {
+            if (phone) Assert.DoesNotContain(line.TextLayout.TextLines, l => l.HasCollapsed);
+            Assert.Equal(phone, line.TextLayout.TextLines.Count > 1);
+            Assert.True(line.TextLayout.Height <= line.Bounds.Height + 1, "The last of it is cut off.");
+            Assert.True(Bounds(line, window).Right <= width);
+        }
+
+        if (!phone) Assert.Equal(before, strip.Bounds.Height);
+        Assert.True(Bounds(strip, window).Top >= Bounds(bar, window).Bottom - 1);
+        window.Close();
+    }
+
     private static Task Ask(string prompt, Window owner) => prompt switch
     {
         "tag" => TagPrompt.AskAsync(owner, Line),

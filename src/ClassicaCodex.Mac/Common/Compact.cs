@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Media;
 using ClassicaCodex.Mac.Platform;
 
 namespace ClassicaCodex.Mac.Common;
@@ -36,4 +37,17 @@ public static class Compact
             arrange(compact);
         };
     }
+
+    /// <summary>
+    /// Gives a line saying how things stand as many lines as it needs where
+    /// <paramref name="across"/>, which it runs along, is compact. In a window
+    /// it keeps to one and is cut short if it must be, so that what is above it
+    /// does not move as it changes; a phone would cut most of them short, and
+    /// has no other way to show the rest.
+    /// </summary>
+    public static void Wrap(TextBlock line, Control across) => Follow(across, compact =>
+    {
+        line.TextWrapping = compact ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        line.TextTrimming = compact ? TextTrimming.None : TextTrimming.CharacterEllipsis;
+    });
 }

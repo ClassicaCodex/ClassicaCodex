@@ -244,6 +244,7 @@ internal static class Ui
         Margin = new Thickness(0, 0, 0, 6)
     };
 
+    /// <summary>The line that goes in one of the two bars below. They let it wrap on a phone.</summary>
     public static TextBlock Status() => new()
     {
         Classes = { "caption" },
@@ -260,6 +261,7 @@ internal static class Ui
             BorderThickness = new Thickness(0, 1, 0, 0),
             Child = status
         };
+        Common.Compact.Wrap(status, bar);
         bar.Bind(Border.BorderBrushProperty, bar.GetResourceObservable("Cc.Rule"));
         bar.Bind(Border.BackgroundProperty, bar.GetResourceObservable("Cc.PageHeader"));
         return bar;

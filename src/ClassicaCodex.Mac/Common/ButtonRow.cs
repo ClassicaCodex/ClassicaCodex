@@ -31,6 +31,7 @@ public sealed class ButtonRow : Panel
         // The buttons first, so Tab reaches them in the order it always has.
         Children.AddRange(right);
         if (left != null) Children.Add(left);
+        if (left is TextBlock line) Compact.Wrap(line, this);
     }
 
     /// <summary>The room between two buttons, and between two lines of them.</summary>
