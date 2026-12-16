@@ -38,6 +38,7 @@ public sealed class ReaderPane : UserControl
     private readonly TextBlock _count;
     private readonly TextBlock _roleLabel;
     private List<PassageRow> _rows = new();
+    private PassageOrder? _order;
     private Dictionary<string, PassageMarks> _marks = new(StringComparer.Ordinal);
     private bool _programmaticSelection;
     private ScrollViewer? _scroller;
@@ -198,6 +199,9 @@ public sealed class ReaderPane : UserControl
 
     public TextNode? SelectedNode => NodeAt(_list.SelectedIndex);
 
+    /// <summary>These passages by citation, for finding the other page's place in them.</summary>
+    public PassageOrder Order => _order ??= new PassageOrder(_rows.ConvertAll(row => row.Node));
+
     public TextNode? NodeAt(int index) => index >= 0 && index < _rows.Count ? _rows[index].Node : null;
 
     /// <summary>The marks drawn after the passage at <paramref name="index"/>.</summary>
@@ -242,6 +246,7 @@ public sealed class ReaderPane : UserControl
         Edition = edition;
         _roleLabel.Text = RoleLabelFor(Role, edition);
         _rows = new List<PassageRow>();
+        _order = null;
         _list.ItemsSource = null;
         _message.Text = message;
         _message.IsVisible = true;
@@ -287,6 +292,7 @@ public sealed class ReaderPane : UserControl
         }
 
         _rows = rows;
+        _order = null;
         _message.IsVisible = false;
         _list.ItemsSource = _rows;
 
@@ -338,14 +344,27 @@ public sealed class ReaderPane : UserControl
 
     /// <summary>
     /// Brings a passage into view, scrolling as little as it can when the
-    /// passage is near, and by <see cref="ScrollToTop"/> when it is not.
+    /// passage is near, and by <see cref="ScrollToTop"/> when it is not. A
+    /// passage that fills half the page or more is in view already: choosing
+    /// line 25 of the Iliad must not take the reader from the middle of the
+    /// English section it is in back to the section's first words.
     /// </summary>
     public void EnsureVisible(int index)
     {
-        if (index < 0 || index >= _rows.Count) return;
+        if (index < 0 || index >= _rows.Count || FillsHalfThePage(index)) return;
 
         if (IsNearDrawn(index)) _list.ScrollIntoView(index);
         else ScrollToTop(index);
+    }
+
+    private bool FillsHalfThePage(int index)
+    {
+        if (_scroller == null || Drawn(index) is not { } container) return false;
+        if (container.TranslatePoint(new Point(0, 0), _scroller) is not { } top) return false;
+
+        var page = _scroller.Viewport.Height;
+        var shown = Math.Min(page, top.Y + container.Bounds.Height) - Math.Max(0, top.Y);
+        return page > 0 && shown >= page / 2;
     }
 
     /// <summary>

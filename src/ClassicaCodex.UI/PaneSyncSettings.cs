@@ -5,15 +5,13 @@ namespace ClassicaCodex.UI;
 /// <summary>
 /// Whether the two reader panes scroll and select together.
 ///
-/// Linked panes are right for verse, where a translation keeps roughly the
-/// original's line structure and line 40 really does sit opposite line 40.
-/// They are wrong for prose, where one Greek sentence can become three
-/// English ones and the two sides drift steadily apart - at which point the
-/// mirroring is actively fighting the reader, dragging one pane away from
-/// the passage they were reading every time they scroll the other.
-///
-/// That drift is inherent to matching by line index and not something to be
-/// fixed by a cleverer rule, so the honest answer is a switch.
+/// A switch, because a reader may want the two at different places. It was
+/// first needed for another reason, which still holds in the classic app:
+/// that one matches the panes by line index, which is right for verse, where
+/// line 40 really does sit opposite line 40, and wrong for prose, where one
+/// Greek sentence can become three English ones and the two sides drift
+/// steadily apart. The Avalonia app matches them by citation instead: see
+/// ReaderPageMatch there.
 ///
 /// Stored as a plain file under %LocalAppData%, the same approach
 /// ReadingPosition and SpeechSettings use, and read the same way: absent
