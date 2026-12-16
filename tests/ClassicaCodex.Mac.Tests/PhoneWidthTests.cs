@@ -131,7 +131,16 @@ public class PhoneWidthTests
             Named(inquiry, "Research").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Screens.Settle(3);
             Assert.True(Named(inquiry, "Suggest Questions with Gemini").IsEffectivelyVisible);
-            AssertButtonsClear(inquiry);
+
+            // The lower ones scroll in behind the buttons at the foot, which
+            // of them depending on the height of the card and of the font.
+            foreach (var height in new[] { 620, 650, 690, 760 })
+            {
+                inquiry.Height = height;
+                await Screens.Settle(2);
+                AssertButtonsClear(inquiry);
+            }
+
             inquiry.Close();
         });
     }
@@ -340,7 +349,7 @@ public class PhoneWidthTests
         for (var i = 0; i < buttons.Count; i++)
         for (var j = i + 1; j < buttons.Count; j++)
         {
-            var both = Bounds(buttons[i], window).Intersect(Bounds(buttons[j], window));
+            var both = Drawn(buttons[i], buttons[j], window).Intersect(Drawn(buttons[j], buttons[i], window));
             Assert.False(both.Width > 0.5 && both.Height > 0.5,
                 $"“{Label(buttons[i])}” and “{Label(buttons[j])}” overlap by {both.Width:0} by {both.Height:0}");
         }
@@ -386,6 +395,17 @@ public class PhoneWidthTests
 
     private static Rect Bounds(Control control, Window window) =>
         new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
+
+    /// <summary>
+    /// Where a control is drawn, for setting against another. What scrolls is
+    /// drawn only inside what it scrolls in, and is not over a button below
+    /// that. Two that scroll together are compared whole, because both can be
+    /// out of sight and still be one over the other.
+    /// </summary>
+    private static Rect Drawn(Control control, Control other, Window window) =>
+        control.GetVisualAncestors().OfType<Control>()
+            .Where(holder => holder.ClipToBounds && !holder.IsVisualAncestorOf(other))
+            .Aggregate(Bounds(control, window), (drawn, holder) => drawn.Intersect(Bounds(holder, window)));
 
     private static Button Named(Window window, string label) =>
         window.GetVisualDescendants().OfType<Button>().Single(b => Label(b) == label);
