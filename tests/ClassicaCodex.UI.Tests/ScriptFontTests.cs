@@ -249,4 +249,35 @@ public class ScriptFontTests
 
         Assert.NotNull(chosen);
     }
+
+    /// <summary>
+    /// U+FEFF, the byte-order mark, shows nothing and turns up inside the text
+    /// of some Greek editions. It is also the last codepoint of the block the
+    /// Arabic presentation forms are in, and while the Arabic range ran to the
+    /// end of the block, one of them had a whole Greek edition drawn from the
+    /// right in an Arabic font.
+    /// </summary>
+    [Theory]
+    [InlineData("\uFEFFδεινοὶ κατὰ κοιλίαν εἰσὶν οἱ πολύποδες")]
+    [InlineData("δεινοὶ κατὰ κοιλίαν \uFEFFεἰσὶν οἱ πολύποδες")]
+    [InlineData("\uFEFF")]
+    public void AByteOrderMarkDoesNotMakeGreekArabic(string text)
+    {
+        Assert.False(ScriptFonts.ContainsArabic(text));
+
+        var edition = new[] { Line("μῆνιν ἄειδε θεά"), Line(text) };
+        Assert.False(ScriptFonts.IsRightToLeft(edition));
+        Assert.Null(ScriptFonts.FamilyFor(edition));
+    }
+
+    /// <summary>The first and last assigned presentation forms, and a text with the mark before it.</summary>
+    [Theory]
+    [InlineData("\uFE70")]
+    [InlineData("\uFEFC")]
+    [InlineData("\uFEFFكتاب أرسطوطالس فى الشعراء")]
+    public void ArabicBesideTheByteOrderMarkIsStillArabic(string text)
+    {
+        Assert.True(ScriptFonts.ContainsArabic(text));
+        Assert.True(ScriptFonts.IsRightToLeft(new[] { Line(text) }));
+    }
 }

@@ -48,9 +48,12 @@ internal static class ScriptFonts
         new[] { "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", "Arial Hebrew", "Noto Serif Hebrew", "DejaVu Sans" },
         RightToLeft: true);
 
+    // The last range stops at its last letter, not at the end of the block:
+    // the block ends with U+FEFF, the byte-order mark, which some Greek
+    // editions carry in their text.
     private static readonly Script Arabic = new(
         "Arabic",
-        new[] { (0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF) },
+        new[] { (0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFC) },
         new[] { "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", "DejaVu Sans" },
         RightToLeft: true);
 
@@ -109,7 +112,7 @@ internal static class ScriptFonts
         foreach (var rune in text.EnumerateRunes())
         {
             var value = rune.Value;
-            if (value < 0x0591 || (value > 0x08FF && value < 0xFB1D) || (value > 0xFEFF && value <= 0xFFFF)) continue;
+            if (value < 0x0591 || (value > 0x08FF && value < 0xFB1D) || (value > 0xFEFC && value <= 0xFFFF)) continue;
 
             foreach (var script in Scripts)
             {
