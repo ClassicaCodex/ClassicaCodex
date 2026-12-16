@@ -40,10 +40,10 @@ your Mac and drag the app into Applications — see [On a Mac](#on-a-mac).
 
 ## Read the original beside the translation
 
-Both panes scroll together, which suits verse; switch the linking off for prose,
-where the line counts diverge and the mirroring starts fighting you. The library
-tree on the left is every author you've installed. It reopens on the passage you
-were last reading.
+Both panes scroll together, by citation: line 500 of the Greek brings up the
+passage of the translation it is in. Switch the linking off to read them at
+different places. The library tree on the left is every author you've installed.
+It reopens on the passage you were last reading.
 
 <img width="900" alt="Plato's Critias in Classica Codex 3.17.0 on Windows: the Greek on the left, R. G. Bury's translation on the right, and the library in the sidebar" src="docs/images/reading-side-by-side.png" />
 
@@ -330,7 +330,7 @@ You can add your own as JSON in a `Reactions` folder beside the program — see
 - **Go to Citation** — Ctrl+G opens the passage a citation names: an edition's identifier and a reference, `tlg0020.tlg001.perseus-grc2 457`, which is what the Atlas of Ancient Myth and the reports built from this library copy when you click a reference. Whatever citation is on the clipboard is filled in, with its line shown before you open it
 - **Keyboard shortcuts** — Escape closes any window you're looking at, Ctrl+F searches, Alt+Left and Alt+Right navigate; the workbench saves and advances on Ctrl+Enter
 - **Adjustable text size** — Greek, Latin and English, linked by default. Polytonic diacritics are what you need to see to look a word up, and they're a few pixels each at a small size
-- **Linked panes, or not** — original and translation scroll together by default, which suits verse; switch it off for prose, where line counts diverge and the mirroring starts fighting you
+- **Linked panes, or not** — original and translation scroll together by citation, so each shows the passage the other is at; switch it off to read them at different places
 - **Picks up where you left off** — reopens the passage you were last reading, and can be turned off if you'd rather it didn't
 - **Medieval Nordic manuscripts** — Old Norse, Icelandic, Swedish and Danish texts from the [Medieval Nordic Text Archive](https://www.menota.org), transcribed word by word from the parchment rather than edited into a printed text: Heimskringla, Laxdœla saga, the Codex Wormianus, the Old Norwegian homily book, Vǫluspá in the Codex Regius. A manuscript is a physical object containing whatever was bound into it, so each one has to be divided into works. The app comes with that division for all 91 of Menota's manuscripts, and for any other, or one Menota has since changed, the import shows you what it found and lets you merge, split, retitle or drop works before anything is written
 - **Editor's Notes** — the apparatus of those manuscripts, kept beside the text rather than read as part of it. Manuscript variants carry the adopted reading, the alternative and the witness it came from; editorial notes carry ligatures, scribal corrections, worn passages and missing leaves. A variant collated from another manuscript is not a word of this one, and reading the two together would quietly corrupt every word count and frequency measure built on the text

@@ -243,7 +243,7 @@ public sealed class SettingsWindow : FeatureWindow
         panes.Children.Add(link);
         panes.Children.Add(new TextBlock
         {
-            Text = "Linked pages suit verse, where line 40 really does sit opposite line 40. They fight you in prose, where one Greek sentence can become three English ones - switch them off there.",
+            Text = "Each page goes to the passage the other is at, by its citation. Switch this off to read the two at different places.",
             Classes = { "caption" },
             TextWrapping = TextWrapping.Wrap
         });

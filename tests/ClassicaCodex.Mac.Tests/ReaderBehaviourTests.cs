@@ -52,12 +52,14 @@ public class ReaderBehaviourTests
         Assert.True(original.Count > 100);
         Assert.True(translation.Count > 0);
 
-        // Scroll the Greek a long way down and let the other page follow.
-        var target = Math.Min(200, Math.Min(original.Count, translation.Count) - 1);
-        original.ScrollToTop(target);
+        // Scroll the Greek a long way down and let the other page follow: to
+        // the section the line is in, which is far fewer rows down.
+        original.ScrollToTop(200);
         await Screens.Settle(8);
 
-        Assert.Equal(original.TopIndex, translation.TopIndex);
+        Assert.Equal(200, original.TopIndex);
+        Assert.Equal(ReaderPageMatch.RowShowing(original, translation), translation.TopIndex);
+        Assert.InRange(translation.TopIndex, 1, 199);
         Screens.Save(window, "10-linked-scroll");
         window.Close();
     }

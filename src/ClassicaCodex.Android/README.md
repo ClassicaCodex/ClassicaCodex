@@ -2,7 +2,7 @@
 
 This is the Mac front end running on Android, as `src/ClassicaCodex.iOS` runs it on
 an iPad. It is a proof of concept, not a product. Nearly all of its testing was in
-Google's emulators. It has been opened on one real device, without a library.
+Google's emulators. It has been set up and read on one real device.
 
 It holds little code of its own. `ClassicaCodex.Android.csproj` compiles every file
 in `src/ClassicaCodex.Mac` where it is, and the touch layer from the iOS project:
@@ -110,9 +110,17 @@ On December 16, 2026, on an AYN Thor, a handheld with Android 13 and a screen of
 the welcome page, All Tools, the sidebar and Settings, light and dark. Back, the
 on-screen keyboard, and leaving the app and returning all work.
 
+Quick Start there took under 11 minutes on Wi-Fi and power, with no more than 585 MB
+of memory seen, and the same 160 authors and 1,178 works. With the library, in light
+only: the Iliad and the Aeneid, the author filter, a line's menu, a search and a
+result opened from it, Back to Search, Cited in the Dictionaries, the inquiry window,
+Word Study's offer, and reopening at the same line after the app was stopped. Sideways,
+the on-screen keyboard covers the list being filtered until it is put away.
+
 ## What was not tested
 
-- Setup and reading on a real device, any Android before 13, and the x86 package
+- Any Android before 13, and the x86 package
+- A phone held upright, or a tablet, that is not an emulator
 - Read Aloud, saving an API key, AI requests, importing a file and the maps
 - Choose Collections, beyond opening it
 - Android ending the app during setup, or rebuilding its screen while the app runs,

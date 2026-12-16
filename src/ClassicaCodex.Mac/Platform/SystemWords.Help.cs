@@ -142,9 +142,8 @@ internal static partial class SystemWords
         ("Touch and hold a line and choose Word Study, then tap any word in it.",
             "Touch and hold a line and choose Word Study, then tap any word in it. It needs lemma data for that language: "
             + "Greek Lemma Data or Latin Lemma Data, under Choose Collections in Setup. Until that is in, the menu item says so."),
-        // The Mac's sentence says twice why linked panes suit verse; the iPad's says it once.
-        (", and so does View > Link the Two Pages: linked panes suit verse, where a translation keeps roughly the original's line structure, but on prose one Greek sentence can become three English ones and the two sides drift apart until the mirroring is dragging you away from the line you were reading.",
-            ", which suits prose, where one Greek sentence can become three English ones and the mirroring would drag you away from the line you were reading."),
+        // An iPad has no menu bar to say it in.
+        (", and so does View > Link the Two Pages, for reading the two at different places.", ", for reading the two at different places."),
 
         // "Right-click menu" has become "touch and hold menu" by now, which is not a name for anything.
         ("Marks added from the touch and hold menu appear at once.", "Marks added from a line's menu appear at once."),

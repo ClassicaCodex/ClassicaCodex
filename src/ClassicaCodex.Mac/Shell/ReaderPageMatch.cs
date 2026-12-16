@@ -1,13 +1,16 @@
-using ClassicaCodex.Core;
 using ClassicaCodex.Core.Models;
 
 namespace ClassicaCodex.Mac.Shell;
 
 /// <summary>
-/// Where one reader page should open to show what the other shows, for a
-/// screen with room for one page at a time: an iPhone, or an iPad in a narrow
-/// Split View. The page that was hidden did not follow the scrolling, so it
-/// is brought to the passage the other has at its top when it is switched to.
+/// Where one reader page should be to show what the other shows, by citation.
+/// Row for row will not do it: the translation of Ammianus leaves out ten of
+/// the headings the Latin has, and opened ten passages past a search result.
+///
+/// Side by side, it keeps one page with the other as it is scrolled. On a
+/// screen with room for one page at a time - a phone, or an iPad in a narrow
+/// Split View - the hidden page does not follow the scrolling, and is brought
+/// to the passage the other has at its top when it is switched to.
 /// </summary>
 public static class ReaderPageMatch
 {
@@ -17,7 +20,10 @@ public static class ReaderPageMatch
     /// numbered alike, and <paramref name="to"/> should stay where it is.
     /// </summary>
     public static int RowShowing(ReaderPane from, ReaderPane to) =>
-        RowShowing(Nodes(from), from.TopIndex, Nodes(to));
+        RowShowing(from.Order, from.TopIndex, to.Order);
+
+    public static int RowShowing(IReadOnlyList<TextNode> from, int top, IReadOnlyList<TextNode> to) =>
+        RowShowing(new PassageOrder(from), top, new PassageOrder(to));
 
     /// <summary>
     /// The row of <paramref name="to"/> that shows what <paramref name="from"/>
@@ -31,13 +37,28 @@ public static class ReaderPageMatch
     /// matched in opens on the labels above that passage as well. The top of
     /// one page so opens the top of the other: before, Plato's title at the
     /// top of the Greek matched nothing, and the translation stayed wherever
-    /// it had last been read.
+    /// it had last been read. A passage only one of the two has, such as a
+    /// cast list before the first act, is passed over in the same way.
     /// </remarks>
-    public static int RowShowing(IReadOnlyList<TextNode> from, int top, IReadOnlyList<TextNode> to)
+    private static int RowShowing(PassageOrder from, int top, PassageOrder to)
     {
-        var row = RowHolding(from, top, to);
-        while (row > 0 && IsLabel(to[row - 1])) row--;
-        return row;
+        if (top < 0 || top >= from.Count || PassageOrder.Alike(from, to) is not { } alike) return -1;
+        (from, to) = alike;
+
+        for (var row = top; row < from.Count; row++)
+            if (Found(row) is var found and >= 0) return found;
+        for (var row = top - 1; row >= 0; row--)
+            if (Found(row) is var found and >= 0) return found;
+        return -1;
+
+        int Found(int row)
+        {
+            if (from.IsLabel(row)) return -1;
+
+            var found = to.RowHolding(from, row);
+            while (found > 0 && to.IsLabel(found - 1)) found--;
+            return found;
+        }
     }
 
     /// <summary>
@@ -45,7 +66,10 @@ public static class ReaderPageMatch
     /// <paramref name="row"/> of <paramref name="from"/>; -1 for none.
     /// </summary>
     public static int RowHolding(ReaderPane from, int row, ReaderPane to) =>
-        RowHolding(Nodes(from), row, Nodes(to));
+        RowHolding(from.Order, row, to.Order);
+
+    public static int RowHolding(IReadOnlyList<TextNode> from, int row, IReadOnlyList<TextNode> to) =>
+        RowHolding(new PassageOrder(from), row, new PassageOrder(to));
 
     /// <summary>
     /// The row of <paramref name="to"/> with the passage at row
@@ -53,86 +77,36 @@ public static class ReaderPageMatch
     /// itself, without the labels above it that <see cref="RowShowing(ReaderPane, ReaderPane)"/>
     /// adds: a selection marks what was chosen, not where a page starts.
     /// </summary>
-    public static int RowHolding(IReadOnlyList<TextNode> from, int row, IReadOnlyList<TextNode> to)
+    private static int RowHolding(PassageOrder from, int row, PassageOrder to)
     {
-        if (row < 0 || row >= from.Count) return -1;
+        if (row < 0 || row >= from.Count || PassageOrder.Alike(from, to) is not { } alike) return -1;
 
-        var passage = row;
-        while (passage < from.Count && IsLabel(from[passage])) passage++;
-
-        return passage == from.Count ? -1 : RowCiting(to, from[passage].CitationRef);
+        var passage = from.PassageAt(row);
+        return passage < 0 ? -1 : alike.Other.RowHolding(alike.One, passage);
     }
 
     /// <summary>
-    /// The passage of <paramref name="pane"/> another edition cites as
-    /// <paramref name="citationRef"/>: the passage of that number, or else the
-    /// last one starting before it. A translation of a play is cut into
-    /// speeches and paragraphs, not lines - line 40 of the Greek is in the
-    /// paragraph that starts at line 37 - and the rows of the two pages do not
-    /// correspond one to one. Labels are passed over: a heading's "1.head"
-    /// read as a section named "head", which sorts after Ovid's "1.ep" and
-    /// ended the search before it reached the epigram.
-    ///
-    /// A passage numbered more finely than the one wanted is the start of it:
-    /// Murray's Iliad calls the section that begins at line 33 "1.33.1", which
-    /// sorts after line 33 and sent that line to the section before. Line 1,
-    /// with no section before it, found nothing.
+    /// Where <paramref name="follower"/> has to go now that
+    /// <paramref name="leader"/> has been scrolled, or -1 to leave it alone.
     /// </summary>
-    private static int RowCiting(IReadOnlyList<TextNode> pane, string citationRef)
+    /// <remarks>
+    /// It is left alone while it already shows the passage. One section of
+    /// Murray's Iliad is thirty lines of the Greek, so the Greek at line 25 and
+    /// the English at the section those lines are in are together, and nudging
+    /// the English must not send the Greek back to line 1.
+    /// </remarks>
+    public static int RowToFollow(ReaderPane leader, ReaderPane follower)
     {
-        var wanted = PassageAligner.ExtractPassageRef(citationRef).Split('.');
-        var found = -1;
+        var leading = leader.TopIndex;
+        var following = follower.TopIndex;
 
-        for (var row = 0; row < pane.Count; row++)
-        {
-            if (IsLabel(pane[row])) continue;
+        var row = RowShowing(leader.Order, leading, follower.Order);
+        if (row < 0 || row == following) return -1;
+        if (following < 0) return row;
 
-            var cited = PassageAligner.ExtractPassageRef(pane[row].CitationRef).Split('.');
-            var order = CompareCitations(cited, wanted);
-            if (order == null) continue;
-
-            if (order > 0)
-            {
-                if (cited.Length > wanted.Length && CompareCitations(cited[..wanted.Length], wanted) == 0) found = row;
-                break;
-            }
-
-            found = row;
-            if (order == 0) break;
-        }
-
-        return found;
-    }
-
-    /// <summary>
-    /// 1.10 after 1.9, a chapter before its own sections. Null where the two
-    /// are not numbered alike - a preface, a book of epigrams beside a book of
-    /// poems - and so say nothing about each other's place.
-    /// </summary>
-    private static int? CompareCitations(string[] a, string[] b)
-    {
-        for (var i = 0; i < Math.Min(a.Length, b.Length); i++)
-        {
-            var aNumber = int.TryParse(a[i], out var x);
-            var bNumber = int.TryParse(b[i], out var y);
-            if (aNumber != bNumber) return null;
-
-            var order = aNumber ? x.CompareTo(y) : string.CompareOrdinal(a[i], b[i]);
-            if (order != 0) return order;
-        }
-
-        return a.Length.CompareTo(b.Length);
-    }
-
-    /// <summary>Anything but a passage of the text: a heading, a speaker, a stage direction, a cast list.</summary>
-    private static bool IsLabel(TextNode node) =>
-        !string.IsNullOrWhiteSpace(node.NodeKind)
-        && !string.Equals(node.NodeKind, TextNodeKinds.Line, StringComparison.OrdinalIgnoreCase);
-
-    private static IReadOnlyList<TextNode> Nodes(ReaderPane pane)
-    {
-        var nodes = new List<TextNode>(pane.Count);
-        for (var row = 0; row < pane.Count; row++) nodes.Add(pane.NodeAt(row)!);
-        return nodes;
+        var sameForFollower = follower.Order.PassageAt(following) == follower.Order.PassageAt(row);
+        var sameForLeader = RowHolding(follower.Order, following, leader.Order) is var held and >= 0
+            && held == leader.Order.PassageAt(leading);
+        return sameForFollower || sameForLeader ? -1 : row;
     }
 }

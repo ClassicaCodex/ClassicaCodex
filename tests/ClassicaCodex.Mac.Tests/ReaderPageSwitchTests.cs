@@ -1,6 +1,7 @@
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using ClassicaCodex.Core.Models;
 using ClassicaCodex.Mac.Shell;
 using ClassicaCodex.UI;
@@ -47,15 +48,60 @@ public class ReaderPageSwitchTests
         Assert.Equal("1.91", greek.SelectedNode!.CitationRef[^4..]);
     }
 
-    /// <summary>Side by side the pages still go row for row, as the Help says they do.</summary>
-    [AvaloniaFact]
-    public void Pages_side_by_side_are_still_paired_by_row()
+    /// <summary>Side by side the pages went row for row until citations were used there too.</summary>
+    [AvaloniaTheory]
+    [InlineData(9, 0)]
+    [InlineData(31, 1)]
+    [InlineData(600, 19)]
+    public void Choosing_a_line_chooses_the_section_it_is_in_side_by_side(int line, int section)
     {
         var (greek, english) = MainWindowPages();
 
-        greek.List.SelectedIndex = 8;
+        greek.List.SelectedIndex = line - 1;
 
-        Assert.Equal(8, english.SelectedIndex);
+        Assert.Equal(section, english.SelectedIndex);
+        Assert.Equal(line - 1, greek.SelectedIndex);
+    }
+
+    /// <summary>
+    /// The two pages on screen together, each scrolled in turn. A section of
+    /// the English is thirty lines of the Greek, so most scrolling within one
+    /// must leave the other page alone: nudging the English sent the Greek
+    /// back to the section's first line.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Side_by_side_each_page_follows_the_other_by_citation()
+    {
+        var window = new MainWindow { Width = 1360, Height = 860 };
+        window.Show();
+        await Screens.Settle(4);
+        var (greek, english) = Pages(window);
+        ((Control)greek.Parent!).IsVisible = true;
+        greek.Fill(new Edition { EditionId = 1, Language = "grc" }, Greek(), new());
+        english.Fill(new Edition { EditionId = 2, Language = "eng" }, English(), new());
+        await Screens.Settle(4);
+        Assert.True(english.IsEffectivelyVisible);
+
+        greek.ScrollToTop(310);
+        await Screens.Settle(6);
+        Assert.Equal((310, 10), (greek.TopIndex, english.TopIndex));
+
+        // On within the section, and the English a little, as a finger does it.
+        greek.ScrollToTop(325);
+        await Screens.Settle(6);
+        Assert.Equal((325, 10), (greek.TopIndex, english.TopIndex));
+
+        var scroller = english.List.GetVisualDescendants().OfType<ScrollViewer>().First();
+        scroller.Offset += new Avalonia.Vector(0, 12);
+        await Screens.Settle(6);
+        Assert.Equal((325, 10), (greek.TopIndex, english.TopIndex));
+
+        // Into another section, and the Greek is at its first line.
+        english.ScrollToTop(4);
+        await Screens.Settle(6);
+        Assert.Equal((120, 4), (greek.TopIndex, english.TopIndex));
+
+        window.Close();
     }
 
     /// <summary>
@@ -97,12 +143,15 @@ public class ReaderPageSwitchTests
     {
         Assert.True(PaneSyncSettings.Enabled);
 
-        var window = new MainWindow();
-        var greek = Page("_originalPane");
-        var english = Page("_translationPane");
+        var (greek, english) = Pages(new MainWindow());
         greek.Fill(new Edition { EditionId = 1, Language = "grc" }, Greek(), new());
         english.Fill(new Edition { EditionId = 2, Language = "eng" }, English(), new());
         return (greek, english);
+    }
+
+    private static (ReaderPane Greek, ReaderPane English) Pages(MainWindow window)
+    {
+        return (Page("_originalPane"), Page("_translationPane"));
 
         ReaderPane Page(string field) =>
             (ReaderPane)typeof(MainWindow).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
