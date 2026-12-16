@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using ClassicaCodex.Data;
@@ -9,11 +10,66 @@ using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.Mac.Shell;
 using ClassicaCodex.UI;
 using Xunit;
+using TranslationSettings = ClassicaCodex.Mac.Platform.TranslationSettings;
 
 namespace ClassicaCodex.Mac.Tests.Features;
 
 public class SettingsTests
 {
+    /// <summary>
+    /// The real Settings window, pressing Save, with the reader's own keys out
+    /// of reach. It checks which store answers before it asks for a key, and
+    /// never hands a key it did not make up to an assertion that would print it:
+    /// on a machine where this fails, the key it found could be a real one.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_test_run_starts_with_no_API_key_and_one_it_saves_stays_in_it()
+    {
+        // Windows keeps the keys in a file, in the folder TestApp moved.
+        if (OperatingSystem.IsWindows())
+            Assert.StartsWith(Path.Combine(Path.GetTempPath(), "classicacodex-mac-tests"), PreferencesFolder.Root, StringComparison.Ordinal);
+        else
+            Assert.True(ReferenceEquals(TestApp.Secrets, Keychain.StoreInstead), "The tests are using the system's own keychain.");
+
+        Assert.True(TranslationSettings.AnthropicApiKey is null, "There was an Anthropic key before one was saved.");
+        Assert.True(TranslationSettings.GeminiApiKey is null, "There was a Gemini key before one was saved.");
+
+        Screens.ForgetLibrary();
+        var main = new MainWindow { Width = 1200, Height = 800 };
+        main.Show();
+        var settings = new SettingsWindow(main, SettingsWindow.Ai);
+        settings.Show(main);
+        await Screens.Settle(3);
+
+        try
+        {
+            var boxes = settings.GetVisualDescendants().OfType<TextBox>().Where(box => box.PasswordChar != default).ToList();
+            Assert.Equal(2, boxes.Count);
+            boxes[0].Text = "made-up Anthropic key";
+            boxes[1].Text = "made-up Gemini key";
+
+            settings.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Save")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Screens.Settle(1);
+
+            // Read again from where they were kept, and not from memory of the save.
+            typeof(TranslationSettings)
+                .GetField("_cached", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+                .SetValue(null, null);
+
+            Assert.Equal("made-up Anthropic key", TranslationSettings.AnthropicApiKey);
+            Assert.Equal("made-up Gemini key", TranslationSettings.GeminiApiKey);
+        }
+        finally
+        {
+            TranslationSettings.Save(null, null, alwaysConfirm: true);
+            settings.Close();
+            main.Close();
+        }
+
+        Assert.True(TranslationSettings.GeminiApiKey is null, "The made-up key was left behind.");
+    }
+
     /// <summary>
     /// The table only matches a sentence word for word, so this reads what the
     /// pane really shows. Here that is the Mac text, which is what an iPad rewords.

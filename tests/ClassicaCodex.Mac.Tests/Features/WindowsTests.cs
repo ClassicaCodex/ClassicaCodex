@@ -15,8 +15,17 @@ namespace ClassicaCodex.Mac.Tests.Features;
 /// set by the Windows workflow, makes that a failure there, so that a test
 /// cannot pass by not having run.
 /// </summary>
-public class WindowsTests
+public class WindowsTests : IDisposable
 {
+    /// <summary>The app under test reads the same key file, so a key left in it would be there for every later test.</summary>
+    public void Dispose()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        File.Delete(KeyFile());
+        ForgetWhatTheWindowsAppRead();
+    }
+
     /// <summary>Words that are right on Linux, and read as a mistake on Windows.</summary>
     private static readonly string[] LinuxOnly =
     {

@@ -181,13 +181,10 @@ public class EchoAndCompareTests
             Assert.DoesNotContain(options, o => o.Contains("Aeneid"));
             Assert.Contains(options, o => o.StartsWith("Homer — Iliad (GRC)", StringComparison.Ordinal));
 
-            // No Gemini key on this machine: the button offers to set one up,
+            // No Gemini key in a test run: the button offers to set one up,
             // and stays usable for that even with no work chosen.
-            if (string.IsNullOrWhiteSpace(TranslationSettings.GeminiApiKey))
-            {
-                Assert.Equal("Configure Gemini Key…", window.FindButtonText);
-                Assert.True(window.FindButton.IsEnabled);
-            }
+            Assert.Equal("Configure Gemini Key…", window.FindButtonText);
+            Assert.True(window.FindButton.IsEnabled);
 
             window.WorkFilter.Text = "Homer";
             window.FlushWorkFilter();

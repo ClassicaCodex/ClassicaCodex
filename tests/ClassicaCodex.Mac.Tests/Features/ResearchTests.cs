@@ -703,7 +703,7 @@ public class ResearchTests
     public async Task Without_a_key_the_AI_surfaces_open_the_AI_settings_and_send_nothing()
     {
         if (await OpenAsync() is not { } main) return;
-        if (!string.IsNullOrWhiteSpace(ClassicaCodex.Mac.Platform.TranslationSettings.GeminiApiKey)) return;
+        Assert.True(string.IsNullOrWhiteSpace(ClassicaCodex.Mac.Platform.TranslationSettings.GeminiApiKey), "An earlier test left a Gemini key behind.");
 
         var work = Work(main, "Crito");
         var project = await ProjectAsync(work, "Does Socrates argue or obey?");

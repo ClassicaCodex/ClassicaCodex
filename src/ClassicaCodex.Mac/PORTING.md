@@ -230,4 +230,11 @@ One file per feature in `tests/ClassicaCodex.Mac.Tests/Features/`, with
 it, assert on what it shows, and call `Screens.Save(window, "name")`. A test
 that writes to the library copies it first.
 
+No test reaches the login keychain or the keyring of whoever runs it: `TestApp`
+sets `Keychain.StoreInstead` to a store in memory before any test does. A run
+starts with no API key, so a test that saves one clears it afterwards, and a
+test that sets `StoreInstead` puts back what was there, never `null`. The one
+test of a real keyring runs only where `CC_EXPECT_KEYRING` is set, as it is in
+the Linux workflow.
+
 Builds have zero warnings, and stay that way.

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Headless;
 using ClassicaCodex.Data;
+using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.Mac.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(TestApp))]
@@ -24,6 +25,9 @@ namespace ClassicaCodex.Mac.Tests;
 /// </summary>
 public static class TestApp
 {
+    /// <summary>Where the tests keep API keys, in place of the login keychain or the keyring.</summary>
+    internal static readonly InMemorySecrets Secrets = new();
+
     /// <summary>
     /// A module initializer rather than a static constructor, so that it runs
     /// before any test does. A static constructor waits for the first
@@ -43,6 +47,13 @@ public static class TestApp
         var scratch = Path.Combine(Path.GetTempPath(), "classicacodex-mac-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratch);
         PreferencesFolder.UseInstead(Path.Combine(scratch, "ClassicaCodex"));
+
+        // No folder holds the login keychain or a Linux keyring, so none of
+        // this moves them, and the Settings window would show a test the
+        // reader's own API keys and save over them. On Windows the keys are a
+        // file in the folder above.
+        Keychain.StoreInstead = Secrets;
+
         Environment.SetEnvironmentVariable("XDG_DATA_HOME", scratch);
         if (OperatingSystem.IsMacOS()) UseScratchHomeOnMac(scratch);
         Environment.SetEnvironmentVariable("CC_MAC_LOOK", "1");

@@ -37,7 +37,8 @@ internal static class Keychain
     /// <summary>
     /// What to use in place of the calls below. The iPad app sets it as it
     /// starts, because this file is also compiled for the Mac and cannot name
-    /// the iOS SDK itself.
+    /// the iOS SDK itself. The tests set it too, so that none of them reads or
+    /// replaces the keys of whoever is running them.
     /// </summary>
     internal static ISecretStore? StoreInstead { get; set; }
 

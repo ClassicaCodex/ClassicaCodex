@@ -80,29 +80,21 @@ public class LinuxTests
     }
 
     /// <summary>
-    /// Runs where a keyring answers. CC_EXPECT_KEYRING is set by the Linux
-    /// workflow, so that a keyring failing to start fails there instead of
-    /// quietly passing.
+    /// Runs only where CC_EXPECT_KEYRING is set, as the Linux workflow sets it
+    /// for a keyring it has just made. Anywhere else the keyring that answers
+    /// is the reader's own.
     /// </summary>
     [Fact]
     public void A_key_goes_into_the_keyring_and_comes_out_unchanged()
     {
-        var expected = Environment.GetEnvironmentVariable("CC_EXPECT_KEYRING") == "1";
-        if (!SecretService.IsAvailable)
-        {
-            Assert.False(expected, "secret-tool was not found.");
-            return;
-        }
+        if (Environment.GetEnvironmentVariable("CC_EXPECT_KEYRING") != "1") return;
+
+        Assert.True(SecretService.IsAvailable, "secret-tool was not found.");
 
         const string service = "Classica Codex tests";
         const string account = "A test key";
 
-        if (!SecretService.Write(service, account, "sk-test"))
-        {
-            Assert.False(expected, "The keyring refused the key.");
-            return;
-        }
-
+        Assert.True(SecretService.Write(service, account, "sk-test"), "The keyring refused the key.");
         Assert.Equal("sk-test", SecretService.Read(service, account));
 
         Assert.True(SecretService.Write(service, account, "sk-other"));

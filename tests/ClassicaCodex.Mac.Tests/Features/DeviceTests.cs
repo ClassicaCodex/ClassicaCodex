@@ -69,7 +69,8 @@ public class DeviceTests
     [Fact]
     public void Keys_go_to_the_device_keychain_under_the_usual_service_name()
     {
-        var store = new FakeStore();
+        var store = new InMemorySecrets();
+        var usual = Keychain.StoreInstead;
         Keychain.StoreInstead = store;
 
         try
@@ -80,14 +81,15 @@ public class DeviceTests
             Assert.Null(Keychain.Read("test-account"));
             Assert.True(Keychain.Write("test-account", "the key"));
             Assert.Equal("the key", Keychain.Read("test-account"));
-            Assert.Equal(Keychain.Service, store.LastService);
+            Assert.Equal("the key", store.Read("Classica Codex", "test-account"));
 
             Assert.True(Keychain.Write("test-account", null));
             Assert.Null(Keychain.Read("test-account"));
         }
         finally
         {
-            Keychain.StoreInstead = null;
+            // Never null, which is the reader's own keychain.
+            Keychain.StoreInstead = usual;
         }
     }
 
@@ -525,26 +527,5 @@ public class DeviceTests
         public void Speak(string text, string? voiceName) => Spoken.Add(text);
 
         public void Stop() => Stopped++;
-    }
-
-    private sealed class FakeStore : ISecretStore
-    {
-        private readonly Dictionary<string, string> _items = new();
-
-        public string? LastService { get; private set; }
-
-        public string? Read(string service, string account)
-        {
-            LastService = service;
-            return _items.GetValueOrDefault(account);
-        }
-
-        public bool Write(string service, string account, string? secret)
-        {
-            LastService = service;
-            if (string.IsNullOrEmpty(secret)) _items.Remove(account);
-            else _items[account] = secret;
-            return true;
-        }
     }
 }
