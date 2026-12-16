@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using ClassicaCodex.Core.Models;
 using ClassicaCodex.Data;
 using ClassicaCodex.Data.Repositories;
 using ClassicaCodex.Mac.Shell;
@@ -56,6 +57,47 @@ public class ReaderBehaviourTests
         Assert.Equal(original.TopIndex, translation.TopIndex);
         Screens.Save(window, "10-linked-scroll");
         window.Close();
+    }
+
+    /// <summary>
+    /// The list keeps its scroll offset when its passages change, so a text
+    /// opened after another had been read far into opened as far down as that
+    /// one had got: the Aeneid left at line 180 opened Leucippe and Clitophon
+    /// in Book 2.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Another_text_opens_at_its_first_passage()
+    {
+        var pane = new ReaderPane(PaneRole.Original);
+        var window = new Window { Width = 440, Height = 800, Content = pane };
+        window.Show();
+        await Screens.Settle(2);
+
+        pane.Fill(new Edition { EditionId = 1, Language = "lat" }, Lines(1000, 600), new());
+        await Screens.Settle(4);
+        pane.ScrollToTop(300);
+        await Screens.Settle(4);
+        Assert.Equal(300, pane.TopIndex);
+
+        // The same text refilled, as a Show toggle refills it, stays put.
+        pane.Fill(new Edition { EditionId = 1, Language = "lat" }, Lines(1000, 600), new());
+        await Screens.Settle(4);
+        Assert.Equal(300, pane.TopIndex);
+
+        pane.Fill(new Edition { EditionId = 2, Language = "lat" }, Lines(5000, 600), new());
+        await Screens.Settle(4);
+        Assert.Equal(0, pane.TopIndex);
+        window.Close();
+
+        static List<TextNode> Lines(long firstId, int count) => Enumerable.Range(0, count)
+            .Select(i => new TextNode
+            {
+                TextNodeId = firstId + i,
+                CitationRef = $"1.{i + 1}",
+                NodeKind = TextNodeKinds.Line,
+                Text = "Arma virumque cano, Troiae qui primus ab oris"
+            })
+            .ToList();
     }
 
     [AvaloniaFact]

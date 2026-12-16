@@ -324,7 +324,7 @@ public partial class MainWindow
         if (row < 0) return false;
 
         pane.SelectOnly(row);
-        Dispatcher.UIThread.Post(() => pane.ScrollToTop(Math.Max(0, row - 2)), DispatcherPriority.Background);
+        Dispatcher.UIThread.Post(() => pane.ScrollToPassage(row), DispatcherPriority.Background);
         return true;
     }
 
