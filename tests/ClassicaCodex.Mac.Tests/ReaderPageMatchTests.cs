@@ -214,6 +214,126 @@ public class ReaderPageMatchTests
         Assert.Equal(-1, ReaderPageMatch.RowHolding(english, 0, latin));
     }
 
+    /// <summary>
+    /// Butler's Iliad numbers the paragraphs of a section, and all eight of
+    /// 9.182 stand beside lines 182 to 333. Every line after the first opened
+    /// the last of them, and every paragraph the first of the lines.
+    /// </summary>
+    [Fact]
+    public void A_line_opens_the_paragraph_of_its_section_that_it_is_in()
+    {
+        var greek = Lines("tlg0012.tlg001.perseus-grc2", Enumerable.Range(182, 12).Select(line => ($"9.{line}", 40)));
+        var english = Lines("tlg0012.tlg001.perseus-eng4",
+            ("9.182.1", 80), ("9.182.2", 160), ("9.182.3", 80), ("9.182.4", 80), ("9.192.1", 80));
+
+        Assert.Equal(
+            new[] { 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4 },
+            Enumerable.Range(0, 12).Select(row => ReaderPageMatch.RowHolding(greek, row, english)));
+        Assert.Equal(
+            new[] { 0, 2, 6, 8, 10 },
+            Enumerable.Range(0, 5).Select(row => ReaderPageMatch.RowHolding(english, row, greek)));
+    }
+
+    /// <summary>
+    /// The Aeneid in English numbers its own lines, under the line of the Latin
+    /// that each group of them starts at: 1.8.12 is its line 12, and Latin 8.
+    /// </summary>
+    [Fact]
+    public void Verse_translated_in_verse_is_followed_within_a_group_of_lines()
+    {
+        var latin = Lines("phi0690.phi003.perseus-lat2", Enumerable.Range(1, 11).Select(line => ($"1.{line}", 44)));
+        var english = Lines("phi0690.phi003.perseus-eng2",
+            Enumerable.Range(1, 11).Select(line => ($"1.1.{line}", 40)).Concat(Enumerable.Range(12, 5).Select(line => ($"1.8.{line}", 40))));
+
+        Assert.Equal("1.1.1", At(latin, "1.1"));
+        Assert.Equal("1.1.6", At(latin, "1.4"));
+        Assert.Equal("1.1.11", At(latin, "1.7"));
+        Assert.Equal("1.8.12", At(latin, "1.8"));
+        Assert.Equal("1.8.15", At(latin, "1.10"));
+
+        string At(List<TextNode> from, string line) =>
+            english[ReaderPageMatch.RowHolding(from, from.FindIndex(node => node.Text.StartsWith(line + " ")), english)].Text.Split(' ')[0];
+    }
+
+    /// <summary>
+    /// The odes of a tragedy are numbered, and the lines in them with the rest
+    /// of the play, so "2.13" is line 13. The translation numbers one line in
+    /// five. One line down from the top, the English went to the second ode.
+    /// </summary>
+    [Fact]
+    public void A_line_is_not_taken_for_the_ode_of_the_same_number()
+    {
+        var greek = Lines("tlg0006.tlg011.perseus-grc2",
+            Enumerable.Range(1, 8).Select(line => ($"{line}", 40))
+                .Concat(Enumerable.Range(9, 4).Select(line => ($"1.{line}", 30)))
+                .Concat(Enumerable.Range(13, 4).Select(line => ($"2.{line}", 30)))
+                .Concat(Enumerable.Range(17, 4).Select(line => ($"{line}", 40))));
+        var english = Lines("tlg0006.tlg011.perseus-eng2",
+            ("1", 160), ("5", 160), ("1.9", 60), ("1.11", 60), ("2.13", 60), ("2.15", 60), ("17", 160));
+
+        Assert.Equal(
+            new[] { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6 },
+            Enumerable.Range(0, 20).Select(row => ReaderPageMatch.RowHolding(greek, row, english)));
+        Assert.Equal(
+            new[] { 0, 4, 8, 10, 12, 14, 16 },
+            Enumerable.Range(0, 7).Select(row => ReaderPageMatch.RowHolding(english, row, greek)));
+    }
+
+    /// <summary>
+    /// Golding's Metamorphoses ends with its dedication, numbered 1.1 on as
+    /// Ovid's first book is. Line 1.5 of the Latin opened the dedication.
+    /// </summary>
+    [Fact]
+    public void Lines_numbered_the_same_after_the_poem_are_not_the_poem()
+    {
+        var latin = Lines("phi0959.phi006.perseus-lat2",
+            Enumerable.Range(1, 8).Select(line => ($"1.{line}", 40)).Concat(Enumerable.Range(1, 20).Select(line => ($"2.{line}", 40))));
+        var english = Lines("phi0959.phi006.perseus-eng4",
+            Enumerable.Range(1, 4).Select(line => ($"1.1.{line}", 40))
+                .Concat(Enumerable.Range(5, 4).Select(line => ($"1.5.{line}", 40)))
+                .Concat(Enumerable.Range(1, 20).Select(line => ($"2.1.{line}", 40)))
+                .Concat(Enumerable.Range(1, 8).Select(line => ($"1.{line}", 40))));
+
+        Assert.Equal(Enumerable.Range(0, 28), Enumerable.Range(0, 28).Select(row => ReaderPageMatch.RowHolding(latin, row, english)));
+        Assert.Equal(Enumerable.Range(0, 28), Enumerable.Range(0, 28).Select(row => ReaderPageMatch.RowHolding(english, row, latin)));
+        Assert.Equal(-1, ReaderPageMatch.RowHolding(english, 30, latin));
+    }
+
+    /// <summary>
+    /// Livy is in two files, and the second starts at book 31. Beside the
+    /// first, all of it opened the end of book 30.
+    /// </summary>
+    [Fact]
+    public void A_part_the_other_edition_has_not_got_leaves_it_where_it_is()
+    {
+        var first = Nodes("phi0914.phi001.perseus-lat2", ("29.1.1", "line"), ("30.1.1", "line"), ("30.1.2", "line"));
+        var second = Nodes("phi0914.phi001.perseus-lat5", ("31.1.1", "line"), ("31.1.2", "line"), ("32.1.1", "line"));
+
+        Assert.Equal(-1, ReaderPageMatch.RowHolding(second, 1, first));
+        Assert.Equal(-1, ReaderPageMatch.RowShowing(second, 1, first));
+    }
+
+    /// <summary>Lucan's translation letters its lines, "1.1.tr" and then "1.1.tra", which are parts of 1.1 though no number says so.</summary>
+    [Fact]
+    public void Lines_lettered_within_a_section_are_in_it()
+    {
+        var latin = Lines("phi0917.phi001.perseus-lat2", ("1.1", 40), ("1.2", 40), ("1.3", 40), ("2.1", 40));
+        var english = Lines("phi0917.phi001.perseus-eng2", ("1.1.tr", 40), ("1.1.tra", 40), ("1.1.trb", 40), ("2.1.tr", 40));
+
+        Assert.Equal(Enumerable.Range(0, 4), Enumerable.Range(0, 4).Select(row => ReaderPageMatch.RowHolding(latin, row, english)));
+        Assert.Equal(Enumerable.Range(0, 4), Enumerable.Range(0, 4).Select(row => ReaderPageMatch.RowHolding(english, row, latin)));
+    }
+
+    /// <summary>Passages with a set length of text, for what goes by how much there is.</summary>
+    private static List<TextNode> Lines(string edition, params IEnumerable<(string Reference, int Length)> rows) =>
+        rows.Select((row, i) => new TextNode
+        {
+            TextNodeId = i + 1,
+            CitationRef = $"urn:cts:greekLit:{edition}.{row.Reference}",
+            NodeKind = "line",
+            Text = (row.Reference + " ").PadRight(row.Length - 1, 'x')
+        }).ToList();
+
     private static List<TextNode> Nodes(string edition, params (string Reference, string Kind)[] rows) =>
         rows.Select((row, i) => new TextNode
         {

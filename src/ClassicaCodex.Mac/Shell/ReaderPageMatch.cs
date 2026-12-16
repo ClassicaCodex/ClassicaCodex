@@ -42,8 +42,7 @@ public static class ReaderPageMatch
     /// </remarks>
     private static int RowShowing(PassageOrder from, int top, PassageOrder to)
     {
-        if (top < 0 || top >= from.Count || PassageOrder.Alike(from, to) is not { } alike) return -1;
-        (from, to) = alike;
+        if (top < 0 || top >= from.Count) return -1;
 
         for (var row = top; row < from.Count; row++)
             if (Found(row) is var found and >= 0) return found;
@@ -53,9 +52,7 @@ public static class ReaderPageMatch
 
         int Found(int row)
         {
-            if (from.IsLabel(row)) return -1;
-
-            var found = to.RowHolding(from, row);
+            var found = from.RowIn(to, row);
             while (found > 0 && to.IsLabel(found - 1)) found--;
             return found;
         }
@@ -79,10 +76,8 @@ public static class ReaderPageMatch
     /// </summary>
     private static int RowHolding(PassageOrder from, int row, PassageOrder to)
     {
-        if (row < 0 || row >= from.Count || PassageOrder.Alike(from, to) is not { } alike) return -1;
-
-        var passage = from.PassageAt(row);
-        return passage < 0 ? -1 : alike.Other.RowHolding(alike.One, passage);
+        var passage = row < 0 || row >= from.Count ? -1 : from.PassageAt(row);
+        return passage < 0 ? -1 : from.RowIn(to, passage);
     }
 
     /// <summary>

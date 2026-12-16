@@ -516,11 +516,8 @@ public sealed class ReaderPane : UserControl
     /// Puts a passage at the top of a page that was hidden and has just been shown.
     /// </summary>
     /// <remarks>
-    /// The list goes to its selected passage by itself the first time it is
-    /// laid out after that passage was selected. Scrolled before then, the page
-    /// was taken from where it had been put back to the selection: the reader
-    /// tapped a line, read on, switched pages, and was returned to the line. So
-    /// it is laid out first, and this waits its turn behind the list's own move.
+    /// A page that was hidden has nothing laid out yet to scroll, so that is done
+    /// first, and the scrolling waits its turn behind whatever it sets off.
     /// </remarks>
     public void OpenAt(int index)
     {

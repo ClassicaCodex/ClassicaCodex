@@ -4,53 +4,51 @@ using ClassicaCodex.Core.Models;
 namespace ClassicaCodex.Mac.Shell;
 
 /// <summary>
-/// The passages of one reader page, sorted by citation, so that the passage
-/// another edition cites can be looked up each time a page is scrolled.
+/// The passages of one reader page in reading order: what each is cited as,
+/// and how much text comes before it. <see cref="PassagePairing"/> lays two of
+/// these side by side.
 /// </summary>
-/// <remarks>
-/// Sorted, because the rows of a page are not always in the order of their
-/// numbers: an editor who moves line 1204 above line 1203 prints them in that
-/// order, and reading down the rows for "the last one before 1203" stopped a
-/// line short.
-/// </remarks>
 public sealed class PassageOrder
 {
     /// <summary>The citation of each row without its edition, or null for a label.</summary>
     private readonly string?[] _citations;
 
-    /// <summary>The rows that are passages, by citation; where two are cited alike, in reading order.</summary>
-    private readonly int[] _sorted;
+    /// <summary>How much text comes before each row, and last how much there is in all.</summary>
+    private readonly long[] _before;
 
-    private (PassageOrder? Other, bool Shares) _lastShared;
+    /// <summary>The rows cited so, in reading order.</summary>
+    private readonly Dictionary<string, Rows> _cited = new(StringComparer.Ordinal);
+
+    /// <summary>The rows where a section that is cited in parts starts: "1.33", for the row cited "1.33.1".</summary>
+    private readonly Dictionary<string, Rows> _sections = new(StringComparer.Ordinal);
+
     private PassageOrder? _numbersOnly;
+    private (PassageOrder Other, PassagePairing? Pairing)? _lastPaired;
 
     public PassageOrder(IReadOnlyList<TextNode> nodes)
-        : this(nodes.Select(node => IsLabelKind(node) ? null : PassageAligner.ExtractPassageRef(node.CitationRef)).ToArray())
+        : this(
+            nodes.Select(node => IsLabelKind(node) ? null : PassageAligner.ExtractPassageRef(node.CitationRef)).ToArray(),
+            TextBefore(nodes))
     {
     }
 
-    private PassageOrder(string?[] citations)
+    private PassageOrder(string?[] citations, long[] before)
     {
         _citations = citations;
-        var passages = new List<int>(citations.Length);
-        var inOrder = true;
+        _before = before;
 
+        string? last = null;
         for (var row = 0; row < citations.Length; row++)
         {
-            if (citations[row] is not { } citation) continue;
+            if (citations[row] is not { Length: > 0 } citation) continue;
 
-            if (passages.Count > 0 && Compare(citations[passages[^1]]!, citation, out _) > 0) inOrder = false;
-            passages.Add(row);
+            Add(_cited, citation, row);
+            foreach (var section in SectionsStarting(citation, last)) Add(_sections, section, row);
+            last = citation;
         }
 
-        _sorted = passages.ToArray();
-        if (inOrder) return;
-
-        Array.Sort(_sorted, (a, b) =>
-        {
-            var order = Compare(_citations[a]!, _citations[b]!, out _);
-            return order != 0 ? order : a.CompareTo(b);
-        });
+        static void Add(Dictionary<string, Rows> to, string key, int row) =>
+            to[key] = to.TryGetValue(key, out var rows) ? rows.And(row) : new Rows(row, null);
     }
 
     /// <summary>How many rows the page has, labels included.</summary>
@@ -70,71 +68,47 @@ public sealed class PassageOrder
     }
 
     /// <summary>
-    /// The row with the passage that row <paramref name="row"/> of
-    /// <paramref name="from"/> is, which must be a passage and not a label; -1
-    /// where nothing here is numbered like it.
+    /// The row of <paramref name="other"/> with the passage at
+    /// <paramref name="row"/> in it; -1 for a label, and where nothing there
+    /// is numbered like it.
     /// </summary>
-    /// <remarks>
-    /// The passage of the same number, or else the one that starts with it, or
-    /// else the last one before it. A translation of a play is cut into
-    /// speeches and paragraphs, not lines - line 40 of the Greek is in the
-    /// paragraph that starts at line 37 - and Murray's Iliad calls the section
-    /// that begins at line 33 "1.33.1".
-    /// </remarks>
-    public int RowHolding(PassageOrder from, int row)
+    public int RowIn(PassageOrder other, int row)
     {
-        var wanted = from._citations[row];
-        if (string.IsNullOrEmpty(wanted)) return -1;
+        if (_lastPaired is { } last && ReferenceEquals(last.Other, other)) return last.Pairing?.RowFor(this, row) ?? -1;
 
-        var at = FirstNotBefore(wanted);
-        if (at < _sorted.Length)
-        {
-            var citation = _citations[_sorted[at]]!;
-            if (citation == wanted || StartsWithin(citation, wanted)) return Nearest(at, from, row);
-        }
-
-        if (at == 0) return -1;
-
-        Compare(_citations[_sorted[at - 1]]!, wanted, out var alike);
-        return alike ? Nearest(FirstNotBefore(_citations[_sorted[at - 1]]!), from, row) : -1;
+        var pairing = PassagePairing.Of(this, other);
+        _lastPaired = (other, pairing);
+        other._lastPaired = (this, pairing);
+        return pairing?.RowFor(this, row) ?? -1;
     }
 
-    /// <summary>
-    /// Two pages as they can be looked up in each other, or null where nothing
-    /// in the two is numbered alike: Conybeare's Testament of Solomon runs from
-    /// §1 to §130, beside McCown's chapters.
-    /// </summary>
-    /// <remarks>
-    /// Some editions put the name of a part before its numbers, and others of
-    /// the same work do not. Catullus 1.1 is "lyrics.1.1" in the Latin, and
-    /// section 11 of Andocides On the Mysteries is "Narrative.11.1" in the
-    /// English. Where nothing matches as it stands, the names are left off -
-    /// but not from editions that then divide the work to different depths,
-    /// whose first numbers would be counting different things.
-    /// </remarks>
-    public static (PassageOrder One, PassageOrder Other)? Alike(PassageOrder one, PassageOrder other)
+    internal string? Citation(int row) => _citations[row];
+
+    internal long Before(int row) => _before[row];
+
+    /// <summary>The rows cited as <paramref name="citation"/>, none for a citation not used here.</summary>
+    internal Rows? Cited(string citation) => _cited.TryGetValue(citation, out var rows) ? rows : null;
+
+    /// <summary>The rows where <paramref name="citation"/> starts in parts: "1.33.1", for "1.33".</summary>
+    internal Rows? InParts(string citation) => _sections.TryGetValue(citation, out var rows) ? rows : null;
+
+    /// <summary>The sections that start at a row and that it is only a part of, the smallest first.</summary>
+    internal IEnumerable<string> SectionsAt(int row)
     {
-        if (other.Holds(one) || one.Holds(other)) return (one, other);
+        if (_citations[row] is not { } citation) return [];
 
-        var (numbers, otherNumbers) = (one.NumbersOnly, other.NumbersOnly);
-        if (numbers.Depth != otherNumbers.Depth) return null;
-        return otherNumbers.Holds(numbers) || numbers.Holds(otherNumbers) ? (numbers, otherNumbers) : null;
-    }
-
-    /// <summary>Whether any passage of <paramref name="from"/> can be found here.</summary>
-    private bool Holds(PassageOrder from)
-    {
-        if (ReferenceEquals(_lastShared.Other, from)) return _lastShared.Shares;
-
-        var shares = from._sorted.Any(row => RowHolding(from, row) >= 0);
-        _lastShared = (from, shares);
-        return shares;
+        var last = row - 1;
+        while (last >= 0 && _citations[last] is not { Length: > 0 }) last--;
+        return SectionsStarting(citation, last < 0 ? null : _citations[last]);
     }
 
     /// <summary>The same passages without the words before their numbers.</summary>
-    private PassageOrder NumbersOnly => _numbersOnly ??= new PassageOrder(Array.ConvertAll(_citations, FromFirstNumber));
+    internal PassageOrder NumbersOnly =>
+        _numbersOnly ??= new PassageOrder(Array.ConvertAll(_citations, FromFirstNumber), _before);
 
-    private int Depth => _sorted.Length == 0 ? 0 : _citations[_sorted[0]]!.Count(c => c == '.');
+    /// <summary>How many numbers most of the citations have after the first.</summary>
+    internal int Depth => _citations.OfType<string>().CountBy(citation => citation.Count(c => c == '.'))
+        .OrderByDescending(depth => depth.Value).FirstOrDefault().Key;
 
     private static string? FromFirstNumber(string? citation)
     {
@@ -145,117 +119,69 @@ public sealed class PassageOrder
     }
 
     /// <summary>
-    /// Of the rows cited as the one at <paramref name="at"/> is, the one that
-    /// lies where <paramref name="row"/> does in <paramref name="from"/>.
+    /// What <paramref name="citation"/> is a part of - "1.33" and "1" for
+    /// "1.33.1", "12" for "12a" - that <paramref name="last"/>, the passage
+    /// before it, is not.
     /// </summary>
-    /// <remarks>
-    /// A citation is not always unique. A bilingual inscription numbers its
-    /// Aramaic from 1 again after its Akkadian, and a manuscript that gives
-    /// several poems starts each at line 1. Such editions are mostly built row
-    /// for row, and then this is the same row.
-    /// </remarks>
-    private int Nearest(int at, PassageOrder from, int row)
+    private static IEnumerable<string> SectionsStarting(string citation, string? last)
     {
-        var citation = _citations[_sorted[at]]!;
-        var nearest = _sorted[at];
-        var least = long.MaxValue;
-
-        for (; at < _sorted.Length && _citations[_sorted[at]] == citation; at++)
+        for (var end = citation.Length - 1; end > 0; end--)
         {
-            var distance = Math.Abs((long)_sorted[at] * from.Count - (long)row * Count);
-            if (distance >= least) continue;
-            least = distance;
-            nearest = _sorted[at];
-        }
+            if (citation[end] != '.' && (!char.IsAsciiDigit(citation[end - 1]) || char.IsAsciiDigit(citation[end]))) continue;
 
-        return nearest;
+            if (last != null && IsWithin(last, citation.AsSpan(0, end))) yield break;
+            yield return citation[..end];
+        }
     }
 
-    private int FirstNotBefore(string citation)
-    {
-        var low = 0;
-        var high = _sorted.Length;
-        while (low < high)
-        {
-            var middle = (low + high) / 2;
-            if (Compare(_citations[_sorted[middle]]!, citation, out _) < 0) low = middle + 1;
-            else high = middle;
-        }
-
-        return low;
-    }
-
-    /// <summary>"1.33.1" is the start of "1.33", and "12a" of "12".</summary>
-    private static bool StartsWithin(string citation, string whole) =>
-        citation.Length > whole.Length
-        && citation.StartsWith(whole, StringComparison.Ordinal)
-        && (citation[whole.Length] == '.' || (char.IsAsciiDigit(whole[^1]) && !char.IsAsciiDigit(citation[whole.Length])));
+    /// <summary>"1.33.1" is in "1.33", and "12a" in "12".</summary>
+    internal static bool IsWithin(string passage, ReadOnlySpan<char> section) =>
+        passage.AsSpan().StartsWith(section, StringComparison.Ordinal)
+        && (passage.Length == section.Length
+            || passage[section.Length] == '.'
+            || (char.IsAsciiDigit(section[^1]) && !char.IsAsciiDigit(passage[section.Length])));
 
     /// <summary>
-    /// 1.10 after 1.9, 12b after 12 and before 13, a chapter before its own
-    /// sections, and a number before a word.
+    /// Which of two citations comes first, as <see cref="string.CompareTo(string)"/>
+    /// has it: 1.10 after 1.9, 12b after 12 and before 13, and a chapter before
+    /// its own sections. Null where they are not numbered alike: a preface
+    /// beside a chapter, or a book of epigrams beside a book of poems, say
+    /// nothing about each other's place.
     /// </summary>
-    /// <param name="alike">
-    /// Whether the two are numbered alike, so that one can be said to come
-    /// before the other. A preface beside a chapter, or a book of epigrams
-    /// beside a book of poems, say nothing about each other's place: the order
-    /// given for them is only for sorting by.
-    /// </param>
-    internal static int Compare(string a, string b, out bool alike)
+    internal static int? Compare(string a, string b)
     {
-        var i = 0;
-        var j = 0;
+        var (i, j) = (0, 0);
         var numbered = false; // a number has been read in the part being compared
 
         while (i < a.Length && j < b.Length)
         {
             if (char.IsAsciiDigit(a[i]) && char.IsAsciiDigit(b[j]))
             {
-                var order = CompareNumbers(a, ref i, b, ref j);
+                var one = Number(a, ref i);
+                var other = Number(b, ref j);
+                var order = one.Length != other.Length ? one.Length.CompareTo(other.Length) : one.SequenceCompareTo(other);
+                if (order != 0) return order;
                 numbered = true;
-                if (order == 0) continue;
-                alike = true;
-                return order;
-            }
-
-            if (a[i] == b[j])
-            {
-                if (a[i] == '.') numbered = false;
-                i++;
-                j++;
                 continue;
             }
 
-            // One part is over where the other goes on: 12 beside 12b.
-            if (a[i] == '.' || b[j] == '.')
+            if (a[i] != b[j])
             {
-                alike = numbered;
-                return a[i] == '.' ? -1 : 1;
+                // 12 beside 12b, and 12b beside 12c, are in order. Words are not.
+                if (!numbered) return null;
+                return a[i] == '.' ? -1 : b[j] == '.' ? 1 : a[i].CompareTo(b[j]);
             }
 
-            // The letters after a number are in order, 12b and 12c. Words are not.
-            alike = numbered && !char.IsAsciiDigit(a[i]) && !char.IsAsciiDigit(b[j]);
-            if (char.IsAsciiDigit(a[i]) != char.IsAsciiDigit(b[j])) return char.IsAsciiDigit(a[i]) ? -1 : 1;
-            return a[i].CompareTo(b[j]);
+            if (a[i] == '.') numbered = false;
+            i++;
+            j++;
         }
 
-        if (i == a.Length && j == b.Length)
-        {
-            alike = true;
-            return 0;
-        }
-
-        alike = numbered || (i < a.Length ? a[i] : b[j]) == '.';
+        if (i == a.Length && j == b.Length) return 0;
+        if (!numbered && (i < a.Length ? a[i] : b[j]) != '.') return null;
         return i == a.Length ? -1 : 1;
-    }
 
-    /// <summary>By length and then by digit, which no number is too long for.</summary>
-    private static int CompareNumbers(string a, ref int i, string b, ref int j)
-    {
-        var x = Number(a, ref i);
-        var y = Number(b, ref j);
-        return x.Length != y.Length ? x.Length.CompareTo(y.Length) : x.SequenceCompareTo(y);
-
+        // By length and then by digit, which no number is too long for.
         static ReadOnlySpan<char> Number(string text, ref int at)
         {
             var start = at;
@@ -264,7 +190,32 @@ public sealed class PassageOrder
         }
     }
 
+    private static long[] TextBefore(IReadOnlyList<TextNode> nodes)
+    {
+        var before = new long[nodes.Count + 1];
+        for (var row = 0; row < nodes.Count; row++)
+            before[row + 1] = before[row] + (IsLabelKind(nodes[row]) ? 0 : (nodes[row].Text?.Length ?? 0) + 1);
+        return before;
+    }
+
     private static bool IsLabelKind(TextNode node) =>
         !string.IsNullOrWhiteSpace(node.NodeKind)
         && !string.Equals(node.NodeKind, TextNodeKinds.Line, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>One row, as a citation nearly always has, or more.</summary>
+    internal readonly record struct Rows(int First, List<int>? Rest)
+    {
+        public Rows And(int row)
+        {
+            var rest = Rest ?? [];
+            rest.Add(row);
+            return new Rows(First, rest);
+        }
+
+        public IEnumerable<int> All => Rest == null ? [First] : Rest.Prepend(First);
+
+        /// <summary>The one that lies nearest to <paramref name="part"/> of the way through.</summary>
+        public int Nearest(double part) =>
+            Rest == null ? First : All.MinBy(row => Math.Abs(row - part));
+    }
 }

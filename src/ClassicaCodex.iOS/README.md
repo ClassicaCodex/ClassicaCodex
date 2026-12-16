@@ -74,11 +74,12 @@ incremental build keeps the one it made before.
   `Shell/ReaderPageMatch.cs` in the Mac project, where the Mac tests reach it. A
   title, heading or speaker's name stands for the passage below it, so the top of
   one page opens the top of the other. A line chosen on one page is chosen on the
-  hidden one by citation too. Side by side, the pages still go row for row.
-- A list goes to its selected row by itself the first time it is laid out after a
-  selection made while it was hidden. `ReaderPane.OpenAt` lays a page out before it
-  scrolls, or that move comes last and wins. Turning a phone changes what is at the
-  top of both pages, which `PagesAreRearranging` keeps from counting as scrolling.
+  hidden one by citation too, and pages side by side keep together the same way.
+  `Shell/PassagePairing.cs`, beside it, says which passage goes with which where
+  the two editions are cut up differently.
+- `ReaderPane.OpenAt` lays a page out before it scrolls, as one that was hidden has
+  nothing yet to scroll. Turning a phone changes what is at the top of both pages,
+  which `PagesAreRearranging` keeps from counting as scrolling.
 - `Common/Compact.cs`, in the Mac project, holds the rule the tools follow: compact
   on an iPhone at any width, and on an iPad narrower than 600 points. Search, Help,
   Setup's choice, Choose Collections, Quick Start, Concordance, Word Study, Tags,
