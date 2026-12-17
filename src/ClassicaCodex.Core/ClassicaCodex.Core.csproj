@@ -87,6 +87,12 @@
          it is read once, whole, and some thirty thousand references repeat
          a great deal. See QuotationLinkFile. -->
     <EmbeddedResource Include="Quotations\QuotationLinks.tsv.gz" />
+
+    <!-- The Greek line each speech of the 1912 Aristophanes starts at, for the
+         nine plays the Aristophanes step installs. Built by
+         tools/AristophanesLines. Only the first word of each passage is in
+         it, to notice a text that has changed; the translation is fetched. -->
+    <EmbeddedResource Include="Aristophanes\AristophanesLines.tsv" />
   </ItemGroup>
 
   <ItemGroup>
