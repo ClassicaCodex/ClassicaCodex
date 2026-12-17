@@ -82,6 +82,7 @@
     <Compile Include="..\ClassicaCodex.iOS\GlobalUsings.cs" Link="Touch\GlobalUsings.cs" />
     <Compile Include="..\ClassicaCodex.iOS\PageWindow.cs" Link="Touch\PageWindow.cs" />
     <Compile Include="..\ClassicaCodex.iOS\PageHost.cs" Link="Touch\PageHost.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\CardScroller.cs" Link="Touch\CardScroller.cs" />
     <Compile Include="..\ClassicaCodex.iOS\TouchGestures.cs" Link="Touch\TouchGestures.cs" />
     <Compile Include="..\ClassicaCodex.iOS\TouchTargets.cs" Link="Touch\TouchTargets.cs" />
     <Compile Include="..\ClassicaCodex.iOS\TouchWords.cs" Link="Touch\TouchWords.cs" />

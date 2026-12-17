@@ -332,9 +332,11 @@ public sealed class PageHost : Panel
     /// <summary>
     /// A dialog: a card over a dimmed page, as big as it asks for and no bigger
     /// than the screen, or than what is left of it below the system's window buttons.
+    /// One that needs more than that scrolls: see <see cref="CardScroller"/>.
     /// </summary>
     private static (Control Frame, Action<Size> StepAside) DialogFrame(PageWindow page)
     {
+        var scroller = new CardScroller(page);
         var card = new Border
         {
             CornerRadius = new CornerRadius(14),
@@ -342,7 +344,7 @@ public sealed class PageHost : Panel
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             ClipToBounds = true,
-            Child = page,
+            Child = scroller,
             BoxShadow = BoxShadows.Parse("0 12 40 0 #66000000")
         };
         card.Bind(Border.BackgroundProperty, card.GetResourceObservable("Cc.Window"));
@@ -373,6 +375,7 @@ public sealed class PageHost : Panel
         {
             card.MaxWidth = Math.Max(0, screen.Width - CardMargin);
             card.MaxHeight = Math.Max(0, screen.Height - CardMargin - card.Margin.Top);
+            scroller.Refit();
         }
     }
 }

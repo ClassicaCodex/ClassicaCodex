@@ -64,6 +64,13 @@ public sealed class ReactionsWindow : FeatureWindow
     private readonly ScrollViewer _scroller;
     private readonly TextBlock _status;
 
+    private readonly DockPanel _root;
+    private readonly Control _banner;
+    private readonly StackPanel _header;
+    private readonly Border _page;
+    private readonly DockPanel _footer;
+    private bool _headerScrolls;
+
     private readonly double _bodySize;
     private readonly double _metaSize;
 
@@ -132,9 +139,9 @@ public sealed class ReactionsWindow : FeatureWindow
         }
         titleRow.Children.Add(titleBlock);
 
-        var header = new StackPanel { Margin = new Thickness(22, 16, 22, 12) };
-        header.Children.Add(titleRow);
-        header.Children.Add(_note);
+        _header = new StackPanel { Margin = new Thickness(22, 16, 22, 12) };
+        _header.Children.Add(titleRow);
+        _header.Children.Add(_note);
 
         _transcript = new StackPanel { Margin = new Thickness(Inset, Inset + 2, Inset, Inset + 6) };
         _scroller = new ScrollViewer
@@ -142,7 +149,7 @@ public sealed class ReactionsWindow : FeatureWindow
             Content = _transcript,
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
         };
-        var page = new Border { Classes = { "page" }, Child = _scroller, Margin = new Thickness(18, 0, 18, 0) };
+        _page = new Border { Classes = { "page" }, Child = _scroller, Margin = new Thickness(18, 0, 18, 0) };
 
         _status = new TextBlock
         {
@@ -161,21 +168,22 @@ public sealed class ReactionsWindow : FeatureWindow
         buttons.Children.Add(about);
         buttons.Children.Add(close);
 
-        var footer = new DockPanel { Margin = new Thickness(22, 12, 18, 14) };
+        _footer = new DockPanel { Margin = new Thickness(22, 12, 18, 14) };
         DockPanel.SetDock(buttons, Dock.Right);
-        footer.Children.Add(buttons);
-        footer.Children.Add(_status);
+        _footer.Children.Add(buttons);
+        _footer.Children.Add(_status);
 
-        var root = new DockPanel();
-        var banner = BuildBanner();
-        DockPanel.SetDock(banner, Dock.Top);
-        DockPanel.SetDock(header, Dock.Top);
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(banner);
-        root.Children.Add(header);
-        root.Children.Add(footer);
-        root.Children.Add(page);
-        Content = root;
+        _root = new DockPanel();
+        _banner = BuildBanner();
+        DockPanel.SetDock(_banner, Dock.Top);
+        DockPanel.SetDock(_header, Dock.Top);
+        DockPanel.SetDock(_footer, Dock.Bottom);
+        _root.Children.Add(_banner);
+        _root.Children.Add(_header);
+        _root.Children.Add(_footer);
+        _root.Children.Add(_page);
+        Content = _root;
+        _root.LayoutUpdated += (_, _) => ShareTheHeight();
 
         Opened += async (_, _) => await ShowSelectedAsync();
         Closed += (_, _) =>
@@ -241,6 +249,55 @@ public sealed class ReactionsWindow : FeatureWindow
         banner.Children.Add(edge);
         banner.Children.Add(row);
         return banner;
+    }
+
+    /// <summary>
+    /// Lets the heading and the introduction scroll away with the conversation
+    /// when they would leave it less than half the window. On a phone held
+    /// sideways they left it one line.
+    ///
+    /// The banner never goes with them: what is being read has to say that it
+    /// is fiction wherever in it the reader has got to.
+    /// </summary>
+    private void ShareTheHeight()
+    {
+        var height = _root.Bounds.Height;
+        if (height <= 0) return;
+
+        // The heading is as wide in either place, so it asks for the same
+        // height in both, and the answer cannot flicker between the two.
+        var heading = _header.DesiredSize.Height;
+        var left = height - _banner.DesiredSize.Height - heading - _footer.DesiredSize.Height;
+        var scrolls = left < height / 2;
+        if (scrolls == _headerScrolls) return;
+        _headerScrolls = scrolls;
+
+        var read = _scroller.Offset.Y;
+        if (scrolls)
+        {
+            _root.Children.Remove(_header);
+            _root.Children.Remove(_page);
+            _page.Child = null;
+            _scroller.Content = null;
+            _page.Child = _transcript;
+            _scroller.Content = new StackPanel { Children = { _header, _page } };
+            _root.Children.Add(_scroller);
+        }
+        else
+        {
+            _root.Children.Remove(_scroller);
+            ((StackPanel)_scroller.Content!).Children.Clear();
+            _page.Child = null;
+            _scroller.Content = _transcript;
+            _page.Child = _scroller;
+            _root.Children.Insert(1, _header);
+            _root.Children.Add(_page);
+        }
+
+        // Someone part way down stays at what they were reading.
+        if (read <= 0) return;
+        _root.UpdateLayout();
+        _scroller.Offset = new Vector(0, Math.Max(0, scrolls ? read + heading : read - heading));
     }
 
     private async Task ShowSelectedAsync()
@@ -684,14 +741,7 @@ public sealed class ReactionsWindow : FeatureWindow
         var icon = new PathIcon { Data = Glyphs.Get("Reactions"), Width = 30, Height = 30, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 16, 0) };
         icon.Bind(PathIcon.ForegroundProperty, icon.GetResourceObservable("Cc.Accent"));
 
-        var body = new StackPanel { Spacing = 12 };
-        body.Children.Add(new TextBlock { Text = "These debates are fiction.", Classes = { "h2" } });
-        body.Children.Add(new ScrollViewer { Content = paragraphs, MaxHeight = 470, Padding = new Thickness(0, 0, 10, 0) });
-
-        var top = new DockPanel();
-        DockPanel.SetDock(icon, Dock.Left);
-        top.Children.Add(icon);
-        top.Children.Add(body);
+        var heading = new TextBlock { Text = "These debates are fiction.", Classes = { "h2" }, Margin = new Thickness(0, 0, 0, 12) };
 
         var ok = new Button
         {
@@ -701,13 +751,22 @@ public sealed class ReactionsWindow : FeatureWindow
             IsCancel = true,
             MinWidth = 84,
             HorizontalContentAlignment = HorizontalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Right
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 16, 0, 0)
         };
         ok.Click += (_, _) => sheet.Close();
 
-        var layout = new StackPanel { Margin = new Thickness(22, 20, 22, 18), Spacing = 16 };
-        layout.Children.Add(top);
+        // The text gets what the rest leaves, up to 470. On a phone held
+        // sideways there is less than that for the whole sheet, and in a stack
+        // the button was below the edge, with nothing else to close it by.
+        var layout = new DockPanel { Margin = new Thickness(22, 20, 22, 18) };
+        DockPanel.SetDock(ok, Dock.Bottom);
+        DockPanel.SetDock(icon, Dock.Left);
+        DockPanel.SetDock(heading, Dock.Top);
         layout.Children.Add(ok);
+        layout.Children.Add(icon);
+        layout.Children.Add(heading);
+        layout.Children.Add(new ScrollViewer { Content = paragraphs, MaxHeight = 470, Padding = new Thickness(0, 0, 10, 0) });
         sheet.Content = layout;
         return sheet;
     }

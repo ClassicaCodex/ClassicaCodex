@@ -27,6 +27,10 @@
          of its format. It calls DPAPI with no guard, being a Windows project,
          and the test only reaches it on Windows. Hence CA1416. -->
     <Compile Include="..\..\src\ClassicaCodex.UI\TranslationSettings.cs" Link="Classic\TranslationSettings.cs" />
+
+    <!-- The one part of how a phone shows a dialog that needs nothing of a
+         phone's, and which no other test could reach. -->
+    <Compile Include="..\..\src\ClassicaCodex.iOS\CardScroller.cs" Link="Touch\CardScroller.cs" />
   </ItemGroup>
 
   <PropertyGroup>
