@@ -1,4 +1,5 @@
 using System.Drawing.Text;
+using System.Text;
 using ClassicaCodex.Core.Models;
 
 namespace ClassicaCodex.UI;
@@ -114,10 +115,15 @@ internal static class ScriptFonts
     /// Also written right to left, and so is the translation of Aristotle's
     /// Poetics into Arabic that was already in the library: it was drawn left
     /// to right in Palatino until this existed.
+    ///
+    /// The last range stops at its last letter, not at the end of the block:
+    /// the block ends with U+FEFF, the byte-order mark, which some Greek
+    /// editions carry in their text. One of those was enough to have the whole
+    /// edition drawn right to left.
     /// </summary>
     private static readonly Script Arabic = new(
         "Arabic",
-        new[] { (0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF) },
+        new[] { (0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFC) },
         new[] { "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", "Times New Roman" },
         RightToLeft: true);
 
@@ -127,10 +133,9 @@ internal static class ScriptFonts
     /// How much of an edition is examined before concluding it needs no
     /// special font.
     ///
-    /// An edition in one of these scripts is in it on every line, so the
-    /// answer is settled by the first passage that has any text in it. The cap
-    /// is there for the other case: Migne is 286,531 lines, and reading all of
-    /// them to find out it is Latin would be a measurable pause on every work
+    /// An edition in one of these scripts is in it on every line, so its first
+    /// pages settle the answer. Migne is 286,531 lines, and reading all of them
+    /// to find out it is Latin would be a measurable pause on every work
     /// opened.
     ///
     /// The cost of the cap is a passage of cuneiform quoted inside a long work
@@ -162,9 +167,11 @@ internal static class ScriptFonts
     internal static bool ContainsEgyptian(string text) =>
         ReferenceEquals(ScriptOf(text), EgyptianHieroglyphs);
 
+    /// <summary>Whether most of the letters in a string are Hebrew.</summary>
     internal static bool ContainsHebrew(string text) =>
         ReferenceEquals(ScriptOf(text), Hebrew);
 
+    /// <summary>Whether most of the letters in a string are Arabic.</summary>
     internal static bool ContainsArabic(string text) =>
         ReferenceEquals(ScriptOf(text), Arabic);
 
@@ -175,54 +182,79 @@ internal static class ScriptFonts
     internal static bool IsRightToLeft(IReadOnlyList<TextNode> nodes) =>
         ScriptOf(nodes)?.RightToLeft == true;
 
+    private static Script? ScriptOf(IReadOnlyList<TextNode> nodes) => ScriptOf(nodes.Select(n => n.Text));
+
+    private static Script? ScriptOf(string text) => ScriptOf(new[] { text });
+
     /// <summary>
-    /// The script these passages are in, or null for one the reading font can
+    /// The script these texts are in, or null for one the reading font can
     /// already draw.
+    ///
+    /// <b>Hebrew or Arabic only if most of the letters are.</b> Either one
+    /// turns the whole text to be read from the right, and an edition can have
+    /// a letter of it and still be Greek: a word quoted, or the Arabic letter
+    /// U+0772, which some Greek editions have where a numeral should have a
+    /// line over it. When the first such letter decided, Eusebius was drawn
+    /// right to left. Letters alone are counted, as pointed Hebrew has more
+    /// marks than letters. It is never close: with every collection installed,
+    /// no edition has between 5 and 95 letters in a hundred in these scripts.
+    ///
+    /// <b>One sign is enough for cuneiform or hieroglyphs.</b> They turn
+    /// nothing, the reading font has none of them, and the German translations
+    /// of Egyptian texts use a few to bracket the royal names.
     ///
     /// All the scripts are looked for in the same pass. Asking once per script
     /// would read Migne through twice to establish it is Latin both times.
-    /// </summary>
-    private static Script? ScriptOf(IReadOnlyList<TextNode> nodes)
-    {
-        var examined = 0;
-
-        foreach (var node in nodes)
-        {
-            var text = node.Text;
-            if (string.IsNullOrEmpty(text)) continue;
-
-            var script = ScriptOf(text);
-            if (script != null) return script;
-
-            examined += text.Length;
-            if (examined >= CharactersExamined) return null;
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// The script a string is in, or null.
     ///
     /// Over runes rather than chars: cuneiform and hieroglyphs are above
     /// U+FFFF and therefore arrive as surrogate pairs, and a loop over chars
     /// would compare two halves that are each in the D800 range and find
-    /// nothing. The cheap rejection is what keeps this off the critical path
-    /// for the Greek and Latin that is most of the library: Latin is below the
-    /// Hebrew block, and Greek - polytonic included, at U+1F00 - sits in the
-    /// gap between Arabic and the Hebrew and Arabic presentation forms.
+    /// nothing.
     /// </summary>
-    private static Script? ScriptOf(string text)
+    private static Script? ScriptOf(IEnumerable<string?> texts)
     {
-        foreach (var rune in text.EnumerateRunes())
-        {
-            var value = rune.Value;
-            if (value < 0x0591 || (value > 0x08FF && value < 0xFB1D) || (value > 0xFEFF && value <= 0xFFFF)) continue;
+        int hebrew = 0, arabic = 0, others = 0, examined = 0;
+        Script? signs = null;
 
-            foreach (var script in Scripts)
+        foreach (var text in texts)
+        {
+            if (string.IsNullOrEmpty(text)) continue;
+
+            foreach (var rune in text.EnumerateRunes())
             {
-                if (script.Contains(rune.Value)) return script;
+                var script = ScriptOf(rune.Value);
+                if (script is { RightToLeft: false }) signs ??= script;
+
+                if (!Rune.IsLetter(rune)) continue;
+
+                if (ReferenceEquals(script, Hebrew)) hebrew++;
+                else if (ReferenceEquals(script, Arabic)) arabic++;
+                else others++;
             }
+
+            examined += text.Length;
+            if (examined >= CharactersExamined) break;
+        }
+
+        if (hebrew + arabic > others) return hebrew >= arabic ? Hebrew : Arabic;
+        return signs;
+    }
+
+    /// <summary>
+    /// The script one character belongs to, or null.
+    ///
+    /// The cheap rejection is what keeps this off the critical path for the
+    /// Greek and Latin that is most of the library: Latin is below the Hebrew
+    /// block, and Greek - polytonic included, at U+1F00 - sits in the gap
+    /// between Arabic and the Hebrew and Arabic presentation forms.
+    /// </summary>
+    private static Script? ScriptOf(int codepoint)
+    {
+        if (codepoint < 0x0591 || (codepoint > 0x08FF && codepoint < 0xFB1D) || (codepoint > 0xFEFC && codepoint <= 0xFFFF)) return null;
+
+        foreach (var script in Scripts)
+        {
+            if (script.Contains(codepoint)) return script;
         }
 
         return null;

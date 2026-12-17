@@ -14,6 +14,7 @@ namespace ClassicaCodex.Mac.Tests;
 /// one when a line is chosen, and when it is shown: the two pages are Greek
 /// numbered by line beside English in sections of thirty, as Murray's Iliad is.
 /// The phone's own layout is in the iOS project, which these cannot reach.
+/// Both pages on screen at once are in <see cref="LinkedPagesTests"/>.
 /// </summary>
 public class ReaderPageSwitchTests
 {
@@ -46,62 +47,6 @@ public class ReaderPageSwitchTests
         english.List.SelectedIndex = 3;
 
         Assert.Equal("1.91", greek.SelectedNode!.CitationRef[^4..]);
-    }
-
-    /// <summary>Side by side the pages went row for row until citations were used there too.</summary>
-    [AvaloniaTheory]
-    [InlineData(9, 0)]
-    [InlineData(31, 1)]
-    [InlineData(600, 19)]
-    public void Choosing_a_line_chooses_the_section_it_is_in_side_by_side(int line, int section)
-    {
-        var (greek, english) = MainWindowPages();
-
-        greek.List.SelectedIndex = line - 1;
-
-        Assert.Equal(section, english.SelectedIndex);
-        Assert.Equal(line - 1, greek.SelectedIndex);
-    }
-
-    /// <summary>
-    /// The two pages on screen together, each scrolled in turn. A section of
-    /// the English is thirty lines of the Greek, so most scrolling within one
-    /// must leave the other page alone: nudging the English sent the Greek
-    /// back to the section's first line.
-    /// </summary>
-    [AvaloniaFact]
-    public async Task Side_by_side_each_page_follows_the_other_by_citation()
-    {
-        var window = new MainWindow { Width = 1360, Height = 860 };
-        window.Show();
-        await Screens.Settle(4);
-        var (greek, english) = Pages(window);
-        ((Control)greek.Parent!).IsVisible = true;
-        greek.Fill(new Edition { EditionId = 1, Language = "grc" }, Greek(), new());
-        english.Fill(new Edition { EditionId = 2, Language = "eng" }, English(), new());
-        await Screens.Settle(4);
-        Assert.True(english.IsEffectivelyVisible);
-
-        greek.ScrollToTop(310);
-        await Screens.Settle(6);
-        Assert.Equal((310, 10), (greek.TopIndex, english.TopIndex));
-
-        // On within the section, and the English a little, as a finger does it.
-        greek.ScrollToTop(325);
-        await Screens.Settle(6);
-        Assert.Equal((325, 10), (greek.TopIndex, english.TopIndex));
-
-        var scroller = english.List.GetVisualDescendants().OfType<ScrollViewer>().First();
-        scroller.Offset += new Avalonia.Vector(0, 12);
-        await Screens.Settle(6);
-        Assert.Equal((325, 10), (greek.TopIndex, english.TopIndex));
-
-        // Into another section, and the Greek is at its first line.
-        english.ScrollToTop(4);
-        await Screens.Settle(6);
-        Assert.Equal((120, 4), (greek.TopIndex, english.TopIndex));
-
-        window.Close();
     }
 
     /// <summary>

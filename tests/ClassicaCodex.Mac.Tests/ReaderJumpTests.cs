@@ -148,7 +148,7 @@ public class ReaderJumpTests
         }
         await Screens.Settle(4);
 
-        var go = typeof(MainWindow).GetMethod("SelectByTextNodeId", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var go = typeof(MainWindow).GetMethod("SelectByTextNodeId", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)!;
         var random = new Random(11);
         var missed = new List<string>();
         for (var jump = 0; jump < 40; jump++)
