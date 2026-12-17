@@ -1,14 +1,17 @@
 # Classica Codex for Android tablets and phones
 
 This is the Mac front end running on Android, as `src/ClassicaCodex.iOS` runs it on
-an iPad. It is a proof of concept, not a product. Nearly all of its testing was in
-Google's emulators. It has been set up and read on one real device.
+an iPad. It is being made ready for Google Play as version 1.0 and has not been
+published. Nearly all of its testing was in Google's emulators. It has been set up
+and read on one real device.
 
 It holds little code of its own. `ClassicaCodex.Android.csproj` compiles every file
 in `src/ClassicaCodex.Mac` where it is, and the touch layer from the iOS project:
-`PageHost.cs`, `PageWindow.cs`, `TouchGestures.cs`, `TouchTargets.cs`,
-`TouchWords.cs` and the narrow layout in `Shell`. A change to any of those reaches
-Android too. The iOS README explains them. What this project adds:
+`PageHost.cs`, `PageWindow.cs`, `CardScroller.cs`, `TouchGestures.cs`,
+`TouchTargets.cs`, `TouchWords.cs`, `TouchNames.cs`, `AiReports.cs` and the narrow
+layout in `Shell`. A change to any of those reaches Android too, but a new file there
+has to be added to this project by name. The iOS README explains them. What this
+project adds:
 
 | File | What it does |
 |---|---|
@@ -22,8 +25,11 @@ Android too. The iOS README explains them. What this project adds:
 | `DeviceShell.cs` | Opens links in the browser and folders in the Files app. |
 | `DeviceKeystore.cs` | Keeps the API keys, encrypted with a key held by Android's Keystore. |
 | `DeviceSpeech.cs` | Read Aloud through the device's own voices, offline ones only. |
-| `DeviceScreen.cs` | Keeps the screen on during a setup step. |
+| `DeviceScreen.cs` | Knows which long steps are running, and keeps the screen on for them. |
+| `WorkService.cs` | Keeps those steps going with the app off the screen, under a notification. |
+| `DeviceMail.cs` | Opens an email with a report of something an AI wrote. |
 | `Tools/icon.swift` | Draws the launcher icon from the iPad's. |
+| `Tools/release.sh` | Builds and signs the bundle and the package for other people. |
 
 The C# namespace is `ClassicaCodex.Droid`, because one called `ClassicaCodex.Android`
 would hide Android's own.
@@ -36,6 +42,7 @@ tablet. `SystemWords.Android.cs`, in the Mac project, rewords what the iPad says
 - **Fonts.** Android answers a font name it does not know with its sans serif, so a
   list of names ends at the first one missing. `MobileApp.UseAndroidFonts` gives one
   name for each face. `serif` is Noto Serif, which has polytonic Greek.
+  Even "serif, serif" comes out sans serif, so join faces with `ScriptFonts.Join`.
 - **Margins.** Android reports its bars before Avalonia knows the screen's density,
   so the first answer is too large. `PageHost` asks again when the page has its size.
 - **The strips behind the clock and the Home bar.** Android 15 gives an app the whole
@@ -48,6 +55,21 @@ tablet. `SystemWords.Android.cs`, in the Mac project, rewords what the iPad says
   screen lost the reader's place.
 - **The paper texture** has to be fitted to its tile. It was drawn in screen pixels,
   which left bare strips at any density but 2.
+- **Long steps.** Setup, the word index and a whole translation run under a foreground
+  service, so they go on with the app off the screen, the screen off, or the app
+  swiped away. Android shows the notification for one about ten seconds late, and
+  drops it if it is posted before the reader has allowed notifications, so
+  `MainActivity` posts it again once they have. Android 15 ends this kind of service
+  after six hours in a day with the app off the screen. Some makers stop background
+  apps whatever the app does.
+- **Reporting AI text.** Google Play wants apps that write with AI to let the reader
+  report what was written without leaving the app. The Report button is on any page
+  that has had an answer from Gemini, and in the line menu of an AI translation. The
+  iPad compiles the same files, and has no button because it does not call
+  `AiReports.Install`.
+- **Voices.** Google's are named by codes such as `en-us-x-iol-local`, and the first
+  in the list is Albanian. Until the reader chooses one, the app uses the device's
+  own, or an English one if that needs a connection.
 - **LibGit2** is left out. Its Linux files were being packed and cannot run here.
 
 ## Building it
@@ -79,7 +101,19 @@ tools to send it separately, so it does not work when installed by hand:
 ~/Library/Android/sdk/platform-tools/adb install -r src/ClassicaCodex.Android/bin/Release/net10.0-android36.0/android-arm64/com.skirnirstudios.classicacodex-Signed.apk
 ```
 
-It is signed with the development key. A copy for other people needs a real one.
+It is signed with the development key, so it cannot be updated by a released copy, or
+the other way round: uninstall one first, which removes its library.
+
+### For release
+
+```bash
+CC_ANDROID_SIGNING="/path/to/the/upload/key/folder" src/ClassicaCodex.Android/Tools/release.sh
+```
+
+The folder holds `upload-key.p12` and `upload-key-password.txt`, and stays out of Git.
+The script writes a bundle for Google Play and a package to install by hand, both for
+arm64 and x86, to `release/android`. Raise `ApplicationVersion` in the project for
+every upload, and `ApplicationDisplayVersion` for a version readers will see.
 
 ## What was tested
 
@@ -117,17 +151,44 @@ result opened from it, Back to Search, Cited in the Dictionaries, the inquiry wi
 Word Study's offer, and reopening at the same line after the app was stopped. Sideways,
 the on-screen keyboard covers the list being filtered until it is put away.
 
+On December 17, 2026, on a new Android 16 phone emulator with 2 GB of memory:
+
+- Quick Start finished in under nine minutes with the app left, the battery unplugged,
+  the screen off and the phone forced into its deepest sleep. The notice that it had
+  ended opened the finished page
+- Choose Collections: the AI translations and the Latin lemma data, the second with the
+  app swiped away and reopened part way
+- Every tool in the list opened without a fault. Morphology Search, Compare Saved Runs,
+  Medieval Hands and the Research Bench are wider than a phone and scroll sideways
+- Read Aloud, a place on the map and its passages, and a bibliography imported from
+  Downloads
+- Made-up text saved as an API key: it was stored encrypted and was there after a restart
+- Reporting a line of an AI translation, as far as Gmail opening. Nothing was sent
+- The reader kept its place with the app swiped away and reopened
+
+The signed release package, installed on that phone with nothing of the app on it, set
+itself up with Quick Start in about nine minutes. A newer one installed over it kept
+the library and the place. With Latin Lemma Data added, Word Study gave the forms and
+the dictionary entry of a word in the Aeneid.
+
+On the tablet: the Iliad, Search, Concordance, the Places Map with the coastlines
+added, and the Timeline. Android once said the app was not responding there, half a
+minute after the tablet had started, with two emulators running and a library being
+set up in the other. The trace had the app waiting for Android itself. Later starts
+there took two to four seconds without a fault.
+
 ## What was not tested
 
-- Any Android before 13, and the x86 package
+- Any Android before 13, and the x86 package, which this Mac cannot run
 - A phone held upright, or a tablet, that is not an emulator
-- Read Aloud, saving an API key, AI requests, importing a file and the maps
-- Choose Collections, beyond opening it
-- Android ending the app during setup, or rebuilding its screen while the app runs,
-  which loses the reader's place
+- AI requests, which need a real key, and so the Report button on their answers
+- A report as it looks in an email app with an account
+- A screen reader itself. Its names for the buttons and rows were read from Android
 
 ## What is left
 
-- Setup stops if Android ends the app. Long steps, such as the hour for Greek Lemma
-  Data, need a foreground service.
-- A release key, a Google Play listing, its data safety form and its AI content rules.
+- With a page open, Android is still told about the controls on the page behind it, so
+  a screen reader may step through both
+- The Google Play record, its forms and the first upload to its internal test track.
+  The pictures for it are in `docs/google-play`
+- The privacy and support pages speak only of the iPad
