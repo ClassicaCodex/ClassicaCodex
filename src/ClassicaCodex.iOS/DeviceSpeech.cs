@@ -14,6 +14,8 @@ internal sealed class DeviceSpeech : ISpeechEngine
 
     public bool IsSpeaking => _synthesizer.Speaking;
 
+    public string? DefaultVoice => AVSpeechSynthesisVoice.FromLanguage(AVSpeechSynthesisVoice.CurrentLanguageCode)?.Name;
+
     public IReadOnlyList<InstalledVoiceToken> Voices() =>
         AVSpeechSynthesisVoice.GetSpeechVoices()
             .Select(voice => new InstalledVoiceToken(voice.Name, DisplayName(voice.Language), string.Empty))

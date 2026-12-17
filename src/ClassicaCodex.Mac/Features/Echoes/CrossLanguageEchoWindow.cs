@@ -153,7 +153,7 @@ internal sealed class CrossLanguageEchoWindow : FeatureWindow
         var findContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         findContent.Children.Add(_findIcon);
         findContent.Children.Add(_findLabel);
-        _findButton = new Button { Content = findContent, Classes = { "accent" }, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
+        _findButton = new Button { Content = findContent, Classes = { "accent" }, MinWidth = 260, HorizontalContentAlignment = HorizontalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
         _findButton.Click += async (_, _) => await OnFindButtonClickAsync();
 
         // Under the button rather than beside it: after a search it runs to
@@ -213,7 +213,7 @@ internal sealed class CrossLanguageEchoWindow : FeatureWindow
         resultsGrid.Children.Add(_results);
         resultsGrid.Children.Add(_resultsMessage);
 
-        var save = new Button { Content = "Save Investigation…", MinWidth = 150 };
+        var save = new Button { Content = "Save Investigation…", MinWidth = 150, HorizontalContentAlignment = HorizontalAlignment.Center };
         save.Click += async (_, _) => await SaveInvestigationAsync();
         var close = new Button { Content = "Close", MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         close.Click += (_, _) => Close();

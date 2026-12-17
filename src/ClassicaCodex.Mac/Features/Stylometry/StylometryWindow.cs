@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -358,7 +359,24 @@ public sealed class StylometryWindow : FeatureWindow
         DockPanel.SetDock(heading, Dock.Top);
         layout.Children.Add(heading);
         layout.Children.Add(columns);
-        Content = layout;
+
+        // On a phone the results go under the settings and it all scrolls. Side
+        // by side there was no width left for them, and no height for the list.
+        var scroller = new ScrollViewer { Content = layout, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Content = scroller;
+        Compact.Follow(this, compact =>
+        {
+            scroller.VerticalScrollBarVisibility = compact ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            layout.Margin = compact ? new Thickness(12, 10, 12, 12) : new Thickness(20, 16, 20, 20);
+            left.Width = compact ? double.NaN : 390;
+            left.RowDefinitions[1].Height = compact ? new GridLength(300) : new GridLength(1, GridUnitType.Star);
+            right.RowDefinitions[1].Height = compact ? new GridLength(380) : new GridLength(1, GridUnitType.Star);
+            right.Margin = compact ? new Thickness(0, 20, 0, 0) : default;
+            columns.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "Auto,20,*");
+            columns.RowDefinitions = new RowDefinitions(compact ? "Auto,Auto" : "*");
+            Grid.SetColumn(right, compact ? 0 : 2);
+            Grid.SetRow(right, compact ? 1 : 0);
+        });
 
         Bench.Chord(this, Key.R, _analyzeButton, () => _pending = RunAnalysisAsync());
         Bench.Chord(this, Key.OemPeriod, _stopButton, () => _cancellation?.Cancel());

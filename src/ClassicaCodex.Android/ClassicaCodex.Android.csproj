@@ -21,8 +21,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.skirnirstudios.classicacodex</ApplicationId>
-    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <!-- Google Play takes each number once, so this goes up with every upload. -->
     <ApplicationVersion>1</ApplicationVersion>
+    <!-- What About shows. Left out, it says 1.0.0 whatever the number above is. -->
+    <Version>$(ApplicationDisplayVersion).0</Version>
     <AndroidPackageFormat Condition="'$(AndroidPackageFormat)' == ''">apk</AndroidPackageFormat>
 
     <!-- The Mac's name, because its XAML and artwork load themselves as
@@ -83,9 +86,12 @@
     <Compile Include="..\ClassicaCodex.iOS\PageWindow.cs" Link="Touch\PageWindow.cs" />
     <Compile Include="..\ClassicaCodex.iOS\PageHost.cs" Link="Touch\PageHost.cs" />
     <Compile Include="..\ClassicaCodex.iOS\CardScroller.cs" Link="Touch\CardScroller.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\AiReports.cs" Link="Touch\AiReports.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\AiReportText.cs" Link="Touch\AiReportText.cs" />
     <Compile Include="..\ClassicaCodex.iOS\TouchGestures.cs" Link="Touch\TouchGestures.cs" />
     <Compile Include="..\ClassicaCodex.iOS\TouchTargets.cs" Link="Touch\TouchTargets.cs" />
     <Compile Include="..\ClassicaCodex.iOS\TouchWords.cs" Link="Touch\TouchWords.cs" />
+    <Compile Include="..\ClassicaCodex.iOS\TouchNames.cs" Link="Touch\TouchNames.cs" />
     <Compile Include="..\ClassicaCodex.iOS\Shell\MainWindow.Phone.cs" Link="Touch\Shell\MainWindow.Phone.cs" />
 
     <!-- The same plain-logic files from the Windows folder that the Mac links. -->

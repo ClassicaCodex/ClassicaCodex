@@ -126,7 +126,7 @@ public sealed class WordStudyWindow : FeatureWindow
         if (workId != null) _scopeWorkIds.Add(workId.Value);
 
         _readingFont = readingFont ?? ToolPane.Font("Cc.SourceFont");
-        _definitionFont = new FontFamily($"{ToolPane.Font("Cc.TranslationFont")}, {ToolPane.Font("Cc.SourceFont")}");
+        _definitionFont = ScriptFonts.Join(ToolPane.Font("Cc.TranslationFont"), ToolPane.Font("Cc.SourceFont"));
 
         Title = "Word Study";
         Width = 1240;

@@ -34,8 +34,8 @@ internal static class TagPrompt
         var name = new TextBox { PlaceholderText = "Prometheus" };
         var category = new TextBox { PlaceholderText = "character, theme, god, place…" };
 
-        var ok = new Button { Content = "Tag It", Classes = { "accent" }, IsDefault = true, MinWidth = 84, IsEnabled = false };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84 };
+        var ok = new Button { Content = "Tag It", Classes = { "accent" }, IsDefault = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = false };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
 
         // A tag needs a name; Windows let OK through with none and then did
         // nothing, which here is simply a button that waits for one.

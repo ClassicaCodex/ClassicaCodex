@@ -89,6 +89,7 @@ public partial class MainWindow
         if (SidebarHost.Child is DockPanel sidebarDock) sidebarDock.Children.Insert(0, _libraryBar);
 
         _moreButton = new Button { Classes = { "toolbar" }, Content = new PathIcon { Data = Glyphs.Get("Dots") }, Flyout = BuildMoreMenu() };
+        Avalonia.Automation.AutomationProperties.SetName(_moreButton, "More");
         ToolbarRight.Children.Add(_moreButton);
 
         SizeChanged += (_, e) =>

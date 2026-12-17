@@ -42,6 +42,7 @@ public sealed class MobileApp : App
             TouchGestures.Install();
             TouchTargets.Install(Styles);
             TouchWords.Install();
+            TouchNames.Install();
             SettleMediumWeight();
 
             var host = new PageHost();

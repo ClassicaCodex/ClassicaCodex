@@ -94,10 +94,10 @@ internal sealed class AttributionWindow : Window
             Close();
         };
 
-        var save = new Button { Content = "Save", Classes = { "accent" }, IsDefault = true, MinWidth = 84 };
+        var save = new Button { Content = "Save", Classes = { "accent" }, IsDefault = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         save.Click += (_, _) => Save();
 
-        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84 };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         cancel.Click += (_, _) => Close();
 
         var buttons = new ButtonRow(useCatalog, cancel, save) { Margin = new Thickness(0, 8, 0, 0) };

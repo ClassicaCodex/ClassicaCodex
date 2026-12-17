@@ -38,7 +38,8 @@ public class AndroidWordsTests
     [InlineData("there isn't one on this iPad yet.", "there isn't one on this phone yet.")]
     [InlineData("Not on iPad yet", "Not on Android yet")]
     [InlineData("it stays in the Files app, under On My iPad > Classica Codex.", "it stays in the Files app, under Classica Codex.")]
-    [InlineData("iPadOS pauses an app that is switched away from.", "Android can stop an app that is switched away from.")]
+    [InlineData("Keep Classica Codex on screen until this finishes. iPadOS pauses an app that is switched away from.",
+        "This carries on if you open another app or turn the screen off, and a notification shows while it does. Closing Classica Codex from the list of recent apps can stop it.")]
     public void Text_written_for_an_iPad_is_reworded(string device, string phone) =>
         Assert.Equal(phone, SystemWords.ForAndroid(device, phone: true));
 
@@ -63,7 +64,7 @@ public class AndroidWordsTests
     [InlineData("Where your data lives", "Android's backups leave them out")]
     [InlineData("Where your data lives", "Encrypted with a key that Android's Keystore holds")]
     [InlineData("Where your data lives", "Uninstalling Classica Codex removes all of this")]
-    [InlineData("Getting started", "Android can stop an app that is switched away from")]
+    [InlineData("Getting started", "A step carries on if you open another app")]
     public void The_Help_on_Android_says_how_Android_does_it(string topic, string said) =>
         Assert.Contains(said, Help(topic));
 

@@ -45,6 +45,9 @@ internal sealed class IconLabel : StackPanel
         }
     }
 
+    /// <summary>What a screen reader calls a button with this in it.</summary>
+    public override string ToString() => Text;
+
     public void Set(string glyph, string text)
     {
         _icon.Data = Glyphs.Get(glyph);

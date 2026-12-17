@@ -51,7 +51,7 @@ internal sealed class EchoResultsWindow : FeatureWindow
             Activated = hit => NavigateAsync(hit.WorkId, hit.TextNodeId)
         };
 
-        var save = new Button { Content = "Save Investigation…", MinWidth = 150 };
+        var save = new Button { Content = "Save Investigation…", MinWidth = 150, HorizontalContentAlignment = HorizontalAlignment.Center };
         ToolTip.SetTip(save, $"Save these candidates to a research project for review ({(OperatingSystem.IsMacOS() ? "⌘" : "Ctrl+")}S)");
         save.Click += async (_, _) => await SaveInvestigationAsync();
 

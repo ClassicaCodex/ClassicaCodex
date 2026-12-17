@@ -47,7 +47,7 @@ public static class WordStudyFeature
         var palette = ToolPane.Font(passage.FromOriginal ? "Cc.SourceFont" : "Cc.TranslationFont");
         var family = string.IsNullOrWhiteSpace(passage.FontFamily)
             ? palette
-            : new FontFamily($"{passage.FontFamily}, {palette}");
+            : ScriptFonts.Join(new FontFamily(passage.FontFamily), palette);
 
         return ScriptFonts.Compose(family, ScriptFonts.FamilyFor(passage.Node.Text));
     }

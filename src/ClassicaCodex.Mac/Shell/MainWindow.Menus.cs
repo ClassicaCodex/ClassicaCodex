@@ -282,6 +282,15 @@ public partial class MainWindow
         menu.Items.Add(editorNotes);
         menu.Items.Add(Item("Export…", "Export", p => ExportFeature.ExportPassageAsync(this, p)));
 
+        // An AI's translation is read here long after it was made, so a device
+        // that can report one can do it from the line itself.
+        var report = Item("Report This AI Translation…", "Flag", p =>
+        {
+            AiReporting.Report?.Invoke(this, $"{Title}, {p.Node.CitationRef}, {p.EditionLabel}", p.Node.Text);
+            return Task.CompletedTask;
+        });
+        menu.Items.Add(report);
+
         var readAloud = Item("Read Aloud", "ReadAloud", p =>
         {
             SpeechService.Speak(p.Node.Text, p.Edition?.Language);
@@ -329,6 +338,7 @@ public partial class MainWindow
         menu.Opening += (_, _) =>
         {
             reactions.IsVisible = OpenWorkHasDebate();
+            report.IsVisible = AiReporting.Report != null && pane.Edition is { } edition && IsAiGenerated(edition);
             preface.IsVisible = _prefaces.TryGetValue(pane, out var p) && p != null;
 
             var capabilities = CapabilitiesOf(pane);

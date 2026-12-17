@@ -81,7 +81,7 @@ internal sealed class WorkDetailsWindow : FeatureWindow
             if (!string.IsNullOrWhiteSpace(_details.Text)) await ClipboardText.SetAsync(this, _details.Text);
         };
 
-        var close = new Button { Content = "Close", IsCancel = true, MinWidth = 84 };
+        var close = new Button { Content = "Close", IsCancel = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         close.Click += (_, _) => Close();
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 0, 0, 0) };

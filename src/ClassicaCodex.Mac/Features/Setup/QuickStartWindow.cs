@@ -28,9 +28,9 @@ internal sealed class QuickStartWindow : FeatureWindow
     private readonly List<(string Name, StateMark Mark, Func<CancellationToken, Task> Run)> _steps = new();
     private readonly TextBlock _status = SetupLook.Text("Starting...", "muted");
     private readonly ProgressBar _progress = new() { IsIndeterminate = true };
-    private readonly Button _stop = new() { Content = "Stop", MinWidth = 96 };
-    private readonly Button _again = new() { Content = "Try Again", MinWidth = 96, IsVisible = false };
-    private readonly Button _done = new() { Content = "Start Reading", Classes = { "accent" }, MinWidth = 120, IsVisible = false };
+    private readonly Button _stop = new() { Content = "Stop", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center };
+    private readonly Button _again = new() { Content = "Try Again", MinWidth = 96, IsVisible = false, HorizontalContentAlignment = HorizontalAlignment.Center };
+    private readonly Button _done = new() { Content = "Start Reading", Classes = { "accent" }, MinWidth = 120, IsVisible = false, HorizontalContentAlignment = HorizontalAlignment.Center };
     private CancellationTokenSource? _cts;
     private int _finished;
 
@@ -109,7 +109,7 @@ internal sealed class QuickStartWindow : FeatureWindow
         _stop.Click -= CloseThis;
         _progress.IsVisible = true;
 
-        using var awake = SetupRunner.StayAwake?.Invoke();
+        using var awake = SetupRunner.StayAwake?.Invoke("Setting up your library");
 
         try
         {

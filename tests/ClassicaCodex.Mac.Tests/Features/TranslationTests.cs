@@ -564,7 +564,7 @@ public class TranslationTests : IClassFixture<TranslationTestLibrary>
         var holds = 0;
         var heldWhileSending = true;
         var offered = SetupRunner.StayAwake;
-        SetupRunner.StayAwake = () =>
+        SetupRunner.StayAwake = _ =>
         {
             holds++;
             return new Release(() => holds--);

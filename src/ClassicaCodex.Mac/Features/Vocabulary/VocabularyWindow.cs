@@ -99,6 +99,8 @@ public sealed class VocabularyWindow : FeatureWindow
                     SortMemberPath = nameof(VocabularyRow.Headword),
                     FontFamily = ToolPane.Font("Cc.SourceFont"),
                     FontSize = 15,
+                    // The table scrolls sideways on a phone sooner than squeeze these to nothing.
+                    MinWidth = 120,
                     Width = new DataGridLength(1, DataGridLengthUnitType.Star)
                 },
                 new DataGridTextColumn
@@ -106,6 +108,7 @@ public sealed class VocabularyWindow : FeatureWindow
                     Header = "Occurrences",
                     Binding = CompiledBinding.Create<VocabularyRow, int>(r => r.Occurrences, stringFormat: "{0:N0}"),
                     SortMemberPath = nameof(VocabularyRow.Occurrences),
+                    MinWidth = 110,
                     Width = new DataGridLength(128)
                 },
                 new DataGridTextColumn
@@ -113,6 +116,7 @@ public sealed class VocabularyWindow : FeatureWindow
                     Header = "Running total",
                     Binding = CompiledBinding.Create<VocabularyRow, double>(r => r.CumulativeCoverage, stringFormat: "{0:P1}"),
                     SortMemberPath = nameof(VocabularyRow.CumulativeCoverage),
+                    MinWidth = 110,
                     Width = new DataGridLength(118)
                 },
 
@@ -125,6 +129,7 @@ public sealed class VocabularyWindow : FeatureWindow
                     Binding = CompiledBinding.Create<VocabularyRow, string>(r => r.Note),
                     SortMemberPath = nameof(VocabularyRow.Note),
                     FontStyle = FontStyle.Italic,
+                    MinWidth = 120,
                     Width = new DataGridLength(150)
                 }
             }

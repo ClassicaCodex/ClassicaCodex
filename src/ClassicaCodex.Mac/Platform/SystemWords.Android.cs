@@ -48,10 +48,11 @@ internal static partial class SystemWords
         ("More voices can be added in the iPad's Settings app, under Accessibility.",
             "More voices can be added in the iPad's Settings app, under Text-to-speech."),
 
-        // Leaving the app. iPadOS suspends it at once; Android may let it run on, and may not.
-        ("iPadOS pauses an app that is switched away from, and the step would then have to start again.",
-            "Android can stop an app that is switched away from, and the step would then have to start again."),
-        ("iPadOS pauses", "Android can stop"),
+        // Leaving the app. iPadOS suspends it at once. On Android a step goes on, through WorkService.
+        ("Keep Classica Codex on screen until this finishes. iPadOS pauses an app that is switched away from.",
+            "This carries on if you open another app or turn the screen off, and a notification shows while it does. Closing Classica Codex from the list of recent apps can stop it."),
+        ("Keep Classica Codex on screen while a step runs: iPadOS pauses an app that is switched away from, and the step would then have to start again.",
+            "A step carries on if you open another app or turn the screen off, and a notification shows while it does. Closing Classica Codex from the list of recent apps can stop it, and the step would then have to start again."),
 
         ("under On My iPad > Classica Codex", "under Classica Codex"),
         ("ot on iPad yet", "ot on Android yet"),

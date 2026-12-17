@@ -59,7 +59,14 @@ public static class SpeechService
     {
         if (_voices != null) return _voices;
         if (!IsAvailable) return _voices = Array.Empty<InstalledVoiceToken>();
-        if (EngineInstead is { } engine) return _voices = engine.Voices();
+        if (EngineInstead is { } engine)
+        {
+            // None means it is still starting, and not that there are none.
+            var found = engine.Voices();
+            if (found.Count > 0) _voices = found;
+            return found;
+        }
+
         if (OperatingSystem.IsWindows()) return _voices = WindowsVoices.Installed();
 
         try
@@ -83,6 +90,17 @@ public static class SpeechService
             return _voices = Array.Empty<InstalledVoiceToken>();
         }
     }
+
+    /// <summary>For tests: the list is kept for the run, and one test's is not the next one's.</summary>
+    internal static void ForgetVoices() => _voices = null;
+
+    /// <summary>
+    /// The voice to offer before the reader has chosen: the system's own where
+    /// it has one to name. The first in the list is no guide on a device, where
+    /// they are in order of language and the first is Albanian or Arabic.
+    /// </summary>
+    public static InstalledVoiceToken? DefaultVoice(IReadOnlyList<InstalledVoiceToken> voices) =>
+        voices.FirstOrDefault(voice => voice.Name == EngineInstead?.DefaultVoice) ?? voices.FirstOrDefault();
 
     private static readonly Regex VoiceLine = new(@"^(?<name>.+?)\s+(?<locale>[a-z]{2,3}[_-][A-Za-z0-9]+)\s+#", RegexOptions.Compiled);
 
@@ -218,12 +236,26 @@ public static class SpeechService
     }
 }
 
-public record InstalledVoiceToken(string Name, string CultureDisplayName, string Gender);
+public record InstalledVoiceToken(string Name, string CultureDisplayName, string Gender)
+{
+    /// <summary>
+    /// What to call it in a list. The name is first, unless the system has
+    /// given a better one: Android's are codes, such as en-us-x-iol-local.
+    /// </summary>
+    public string Label { get; init; } =
+        string.IsNullOrEmpty(Gender) ? $"{Name} ({CultureDisplayName})" : $"{Name} ({CultureDisplayName}, {Gender})";
+
+    /// <summary>For a screen reader, which is told this of the one chosen.</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>A system's own speech, for one that has no command to start.</summary>
 internal interface ISpeechEngine
 {
     bool IsSpeaking { get; }
+
+    /// <summary>The name of the voice the system would use itself, if it says.</summary>
+    string? DefaultVoice { get; }
 
     IReadOnlyList<InstalledVoiceToken> Voices();
 

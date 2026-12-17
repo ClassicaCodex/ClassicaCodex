@@ -38,8 +38,11 @@ internal static class SetupRunner
     /// Holds the device awake for as long as what it returns is not disposed.
     /// The iPad app sets it as it starts, because a step can run for far longer
     /// than an iPad's auto-lock, and iOS suspends an app when the screen locks.
+    ///
+    /// It is told what is being done, in words a reader would know, because
+    /// Android shows that in a notification.
     /// </summary>
-    public static Func<IDisposable>? StayAwake { get; set; }
+    public static Func<string, IDisposable>? StayAwake { get; set; }
 
     /// <param name="fetch">
     /// False for a secondary action, which works on files already sitting in
@@ -58,7 +61,7 @@ internal static class SetupRunner
         string installingLabel,
         CancellationToken cancellationToken)
     {
-        using var awake = StayAwake?.Invoke();
+        using var awake = StayAwake?.Invoke($"Installing {source.Title}");
 
         status(fetch ? fetchingLabel : "Working...");
 

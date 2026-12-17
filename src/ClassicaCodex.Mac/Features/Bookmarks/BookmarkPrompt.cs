@@ -42,8 +42,8 @@ internal static class BookmarkPrompt
             TextWrapping = TextWrapping.Wrap
         };
 
-        var ok = new Button { Content = "Bookmark It", Classes = { "accent" }, MinWidth = 100 };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84 };
+        var ok = new Button { Content = "Bookmark It", Classes = { "accent" }, MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
 
         void Confirm()
         {

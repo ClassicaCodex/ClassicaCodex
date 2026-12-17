@@ -87,7 +87,32 @@ internal static class ScriptFonts
     /// numerals and punctuation an edition mixes in.
     /// </summary>
     internal static FontFamily Compose(FontFamily reading, string? scriptFamily) =>
-        scriptFamily == null ? reading : new FontFamily($"{scriptFamily}, {reading}");
+        scriptFamily == null ? reading : Join(new FontFamily(scriptFamily), reading);
+
+    /// <summary>
+    /// The named faces in order, each once. Android has one name for a whole
+    /// face - "serif" - and knows it only when it stands alone: "serif, serif"
+    /// came out in the sans serif.
+    /// </summary>
+    internal static FontFamily Join(params FontFamily[] families) =>
+        new(string.Join(", ", families
+            .SelectMany(family => NamesOf(family).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .Distinct(StringComparer.OrdinalIgnoreCase)));
+
+    /// <summary>
+    /// The names a family was made from. Avalonia writes out a list of several
+    /// as "compositefont:a, b#a, b", which is not a list it can read back.
+    /// </summary>
+    private static string NamesOf(FontFamily family)
+    {
+        const string several = "compositefont:";
+        var text = family.ToString();
+        if (!text.StartsWith(several, StringComparison.Ordinal)) return text;
+
+        text = text[several.Length..];
+        var again = "#" + string.Join(", ", family.FamilyNames);
+        return text.EndsWith(again, StringComparison.Ordinal) ? text[..^again.Length] : text;
+    }
 
     private static Script? ScriptOf(IReadOnlyList<TextNode> nodes) => ScriptOf(nodes.Select(n => n.Text));
 

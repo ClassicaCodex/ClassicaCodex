@@ -43,7 +43,9 @@ public sealed class MobileApp : App
             TouchGestures.Install();
             TouchTargets.Install(Styles);
             TouchWords.Install();
+            TouchNames.Install();
             OpenMenus.Install();
+            AiReports.Install(DeviceMail.Write);
             SettleMediumWeight();
 
             UseAndroidFonts();

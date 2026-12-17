@@ -11,7 +11,8 @@ internal static class DeviceScreen
 {
     private static int _holds;
 
-    public static IDisposable StayAwake()
+    /// <param name="what">For Android, which has to say it in a notification.</param>
+    public static IDisposable StayAwake(string what)
     {
         Change(+1);
         return new Hold();

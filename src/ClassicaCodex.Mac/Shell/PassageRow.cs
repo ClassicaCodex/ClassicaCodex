@@ -37,6 +37,9 @@ public sealed class PassageRow : INotifyPropertyChanged
     /// </summary>
     public string? MarginText { get; }
 
+    /// <summary>What a screen reader is told this row is.</summary>
+    public override string ToString() => $"{PassageCitation.Display(Node.CitationRef, Node.Milestone)}. {Node.Text}";
+
     private PassageMarks _marks;
 
     /// <summary>The ?, # and ★ after the passage: an inquiry, a tag, a bookmark.</summary>

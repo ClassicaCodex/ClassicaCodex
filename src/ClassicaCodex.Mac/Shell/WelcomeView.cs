@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using ClassicaCodex.Core;
 using ClassicaCodex.Data.Repositories;
 using ClassicaCodex.Mac.Common;
 using ClassicaCodex.Mac.Platform;
@@ -37,6 +38,14 @@ public sealed class WelcomeView : UserControl
     private readonly Image _hero = new() { Stretch = Stretch.UniformToFill };
     private readonly Panel _fallback;
 
+    /// <summary>
+    /// The page's own color behind the introduction on a narrow page. There
+    /// the words run the whole width, so they cross the painting's olive tree
+    /// instead of keeping to its bare wall, and cannot be read against it.
+    /// </summary>
+    private readonly Border _wash = new() { IsVisible = false, IsHitTestVisible = false };
+    private readonly TextBlock _subtitle;
+
     public WelcomeView(MainWindow main)
     {
         _main = main;
@@ -44,7 +53,7 @@ public sealed class WelcomeView : UserControl
         _fallback = BuildFallbackArt();
 
         var title = _title = new TextBlock { Text = "Classica Codex", Classes = { "display" }, FontSize = 46, TextWrapping = TextWrapping.Wrap };
-        var subtitle = new TextBlock
+        var subtitle = _subtitle = new TextBlock
         {
             Text = SystemWords.Say("The Greek and Latin classics, their translations and dictionaries, and the languages around them - read side by side, searched, and studied on your own Mac."),
             TextWrapping = TextWrapping.Wrap,
@@ -64,6 +73,8 @@ public sealed class WelcomeView : UserControl
         var root = new Panel();
         root.Children.Add(_fallback);
         root.Children.Add(_hero);
+        _wash.Bind(Border.BackgroundProperty, _wash.GetResourceObservable("Cc.Window"));
+        root.Children.Add(_wash);
         root.Children.Add(new ScrollViewer { Content = column });
         Content = root;
 
@@ -71,6 +82,7 @@ public sealed class WelcomeView : UserControl
         UpdateHero();
 
         SizeChanged += (_, _) => FitWidth();
+        subtitle.SizeChanged += (_, _) => FitWash();
     }
 
     private bool IsNarrow => Bounds.Width > 0 && Bounds.Width < NarrowWidth;
@@ -84,6 +96,28 @@ public sealed class WelcomeView : UserControl
         _title.FontSize = narrow ? 36 : 46;
 
         foreach (var card in _cards.Children.OfType<Button>()) FitCard(card);
+        FitWash();
+    }
+
+    /// <summary>Nearly solid down to the end of the introduction, then mostly clear so the painting shows around the cards.</summary>
+    private void FitWash()
+    {
+        _wash.IsVisible = IsNarrow && _hero.IsVisible;
+        if (!_wash.IsVisible || Bounds.Height <= 0) return;
+
+        var end = Math.Clamp((_column.Margin.Top + _title.Bounds.Height + _subtitle.Margin.Top + _subtitle.Bounds.Height) / Bounds.Height, 0, 0.8);
+        _wash.OpacityMask = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(0xE0, 0, 0, 0), 0),
+                new GradientStop(Color.FromArgb(0xE0, 0, 0, 0), end),
+                new GradientStop(Color.FromArgb(0x60, 0, 0, 0), Math.Min(1, end + 0.2)),
+                new GradientStop(Color.FromArgb(0x60, 0, 0, 0), 1)
+            }
+        };
     }
 
     private void FitCard(Button card)
@@ -111,7 +145,7 @@ public sealed class WelcomeView : UserControl
         if (lastWork != null && saved != null)
         {
             var author = _main.AuthorNameFor(lastWork);
-            _cards.Children.Add(Card("Continue Reading", $"{author}, {lastWork.Title} {saved.Value.CitationRef}", "reader", "Work", async () =>
+            _cards.Children.Add(Card("Continue Reading", $"{author}, {lastWork.Title} {PassageCitation.Display(saved.Value.CitationRef)}", "reader", "Work", async () =>
             {
                 var target = await new TextNodeRepository().FindByWorkUrnAndCitationAsync(saved.Value.WorkCtsUrn, saved.Value.CitationRef);
                 if (target != null) await _main.NavigateToPassageAsync(target.Value.WorkId, target.Value.TextNodeId);
@@ -173,6 +207,7 @@ public sealed class WelcomeView : UserControl
         _hero.IsVisible = bitmap != null;
         _fallback.IsVisible = bitmap == null;
         _hero.Opacity = 0.9;
+        FitWash();
     }
 
     /// <summary>

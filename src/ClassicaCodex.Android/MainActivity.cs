@@ -24,6 +24,9 @@ public sealed class MainActivity : AvaloniaMainActivity
     /// <summary>The activity on screen, for what only an activity can do.</summary>
     public static MainActivity? Current { get; private set; }
 
+    /// <summary>False while the reader is in another app.</summary>
+    public static bool OnScreen { get; private set; }
+
     /// <summary>
     /// Keeps the Back button from Avalonia, which takes it for Escape as well as
     /// for Back. Escape closed the page and then Back left the app, all in one
@@ -61,11 +64,21 @@ public sealed class MainActivity : AvaloniaMainActivity
     {
         Current = this;
         base.OnStart();
+        OnScreen = true;
+        DeviceScreen.Apply();
+        WorkService.ForgetEnded();
+    }
+
+    /// <summary>One shown before the reader said yes was not shown at all, so it is put up again.</summary>
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
         DeviceScreen.Apply();
     }
 
     protected override void OnStop()
     {
+        OnScreen = false;
         MobileApp.LeavingScreen();
         base.OnStop();
     }

@@ -165,10 +165,10 @@ public sealed class CreateTranslationWindow : FeatureWindow
         _translate = new Button { Content = _translateLabel, Classes = { "accent" }, IsEnabled = false, MinWidth = 290, HorizontalContentAlignment = HorizontalAlignment.Center };
         _translate.Click += async (_, _) => await OnTranslateAsync();
 
-        _stop = new Button { Content = new IconLabel("Stop", "Stop"), IsEnabled = false, MinWidth = 84 };
+        _stop = new Button { Content = new IconLabel("Stop", "Stop"), IsEnabled = false, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         _stop.Click += (_, _) => _cancellation?.Cancel();
 
-        _saveNow = new Button { Content = "Save Now", IsEnabled = false, MinWidth = 96 };
+        _saveNow = new Button { Content = "Save Now", IsEnabled = false, MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center };
         _saveNow.Click += async (_, _) => await OnSaveNowAsync();
 
         var close = new Button { Content = "Close", MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
@@ -427,7 +427,7 @@ public sealed class CreateTranslationWindow : FeatureWindow
     {
         // A run outlasts an iPad's auto-lock, and iOS suspends an app when the
         // screen locks, which would end the request in flight.
-        using var awake = SetupRunner.StayAwake?.Invoke();
+        using var awake = SetupRunner.StayAwake?.Invoke($"Translating {_workTitle}");
 
         _filtersDeclined = false;
         _cancellation = new CancellationTokenSource();

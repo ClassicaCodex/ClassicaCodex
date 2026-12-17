@@ -37,8 +37,8 @@ public static class TextPrompt
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
 
-        var ok = new Button { Content = confirm, Classes = { "accent" }, IsDefault = !multiline, MinWidth = 84 };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84 };
+        var ok = new Button { Content = confirm, Classes = { "accent" }, IsDefault = !multiline, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         ok.Click += (_, _) => { result = box.Text ?? string.Empty; window.Close(); };
         cancel.Click += (_, _) => window.Close();
 

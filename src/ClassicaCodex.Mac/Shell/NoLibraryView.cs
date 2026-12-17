@@ -28,7 +28,7 @@ public sealed class NoLibraryView : UserControl
 
         if (MacDataFolder.OnDevice)
         {
-            var begin = new Button { Content = "Set Up Your Library", Classes = { "accent" }, MinWidth = 200 };
+            var begin = new Button { Content = "Set Up Your Library", Classes = { "accent" }, MinWidth = 200, HorizontalContentAlignment = HorizontalAlignment.Center };
             begin.Click += async (_, _) => await main.CreateLibraryAsync();
 
             var welcome = new StackPanel { Spacing = 12, MaxWidth = 560, Margin = new Thickness(56), VerticalAlignment = VerticalAlignment.Center };
@@ -51,10 +51,10 @@ public sealed class NoLibraryView : UserControl
             return;
         }
 
-        var open = new Button { Content = "Open Library…", Classes = { "accent" }, MinWidth = 150 };
+        var open = new Button { Content = "Open Library…", Classes = { "accent" }, MinWidth = 150, HorizontalContentAlignment = HorizontalAlignment.Center };
         open.Click += async (_, _) => await main.OpenLibraryAsync();
 
-        var create = new Button { Content = "Create a New Library…", MinWidth = 150 };
+        var create = new Button { Content = "Create a New Library…", MinWidth = 150, HorizontalContentAlignment = HorizontalAlignment.Center };
         create.Click += async (_, _) => await main.CreateLibraryAsync();
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };

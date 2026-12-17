@@ -44,37 +44,37 @@
 
           <DockPanel x:Name="ToolbarContent" Margin="10,0,12,0" LastChildFill="True">
             <StackPanel x:Name="ToolbarLeft" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-              <Button x:Name="SidebarToggle" Classes="toolbar">
+              <Button x:Name="SidebarToggle" Classes="toolbar" AutomationProperties.Name="Show or hide the sidebar">
                 <PathIcon Data="{StaticResource Glyph.Sidebar}" />
               </Button>
-              <Button x:Name="BackButton" Classes="toolbar" IsEnabled="False">
+              <Button x:Name="BackButton" Classes="toolbar" AutomationProperties.Name="Back" IsEnabled="False">
                 <PathIcon Data="{StaticResource Glyph.Back}" />
               </Button>
-              <Button x:Name="ForwardButton" Classes="toolbar" IsEnabled="False">
+              <Button x:Name="ForwardButton" Classes="toolbar" AutomationProperties.Name="Forward" IsEnabled="False">
                 <PathIcon Data="{StaticResource Glyph.Forward}" />
               </Button>
             </StackPanel>
 
             <StackPanel x:Name="ToolbarRight" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-              <Button x:Name="BookmarksButton" Classes="toolbar">
+              <Button x:Name="BookmarksButton" Classes="toolbar" AutomationProperties.Name="Bookmarks">
                 <PathIcon Data="{StaticResource Glyph.Bookmarks}" />
               </Button>
-              <Button x:Name="TagsButton" Classes="toolbar">
+              <Button x:Name="TagsButton" Classes="toolbar" AutomationProperties.Name="Tags">
                 <PathIcon Data="{StaticResource Glyph.Tags}" />
               </Button>
               <ToggleButton x:Name="LinkPanesButton" Classes="toolbar">
                 <PathIcon x:Name="LinkPanesIcon" Data="{StaticResource Glyph.Linked}" />
               </ToggleButton>
-              <Button x:Name="TextSizeButton" Classes="toolbar">
+              <Button x:Name="TextSizeButton" Classes="toolbar" AutomationProperties.Name="Text size">
                 <PathIcon Data="{StaticResource Glyph.TextSize}" />
               </Button>
-              <Button x:Name="AppearanceButton" Classes="toolbar">
+              <Button x:Name="AppearanceButton" Classes="toolbar" AutomationProperties.Name="Appearance">
                 <PathIcon x:Name="AppearanceIcon" Data="{StaticResource Glyph.Appearance}" />
               </Button>
-              <Button x:Name="SearchButton" Classes="toolbar">
+              <Button x:Name="SearchButton" Classes="toolbar" AutomationProperties.Name="Search the library">
                 <PathIcon Data="{StaticResource Glyph.Search}" Width="18" Height="18" />
               </Button>
-              <Button x:Name="GalleryButton" Classes="toolbar">
+              <Button x:Name="GalleryButton" Classes="toolbar" AutomationProperties.Name="All tools">
                 <PathIcon Data="{StaticResource Glyph.Gallery}" />
               </Button>
             </StackPanel>

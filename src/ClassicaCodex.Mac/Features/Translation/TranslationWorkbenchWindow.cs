@@ -461,15 +461,15 @@ public sealed class TranslationWorkbenchWindow : FeatureWindow
 
         // --- The loop this window exists for: write, save, move on. ---
 
-        _previousButton = new Button { Content = new IconLabel("Back", "Previous"), MinWidth = 104 };
+        _previousButton = new Button { Content = new IconLabel("Back", "Previous"), MinWidth = 104, HorizontalContentAlignment = HorizontalAlignment.Center };
         ToolTip.SetTip(_previousButton, MacKeys ? "Save and go back (⌘[)" : "Save and go back (Ctrl+[)");
         _previousButton.Click += async (_, _) => await MoveAsync(-1);
 
-        _nextButton = new Button { Classes = { "accent" }, MinWidth = 150 };
+        _nextButton = new Button { Classes = { "accent" }, MinWidth = 150, HorizontalContentAlignment = HorizontalAlignment.Center };
         ToolTip.SetTip(_nextButton, MacKeys ? "Save and move on (⌘↩ or ⌘])" : "Save and move on (Ctrl+Enter or Ctrl+])");
         _nextButton.Click += async (_, _) => await MoveAsync(1);
 
-        var closeButton = new Button { Content = "Save and Close", MinWidth = 120 };
+        var closeButton = new Button { Content = "Save and Close", MinWidth = 120, HorizontalContentAlignment = HorizontalAlignment.Center };
         closeButton.Click += (_, _) => Close();
 
         var navigation = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };

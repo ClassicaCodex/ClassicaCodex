@@ -108,7 +108,7 @@ public sealed class GoToCitationWindow : Window
             await OpenAsync();
         };
 
-        var close = new Button { Content = "Close", IsCancel = true, MinWidth = 84 };
+        var close = new Button { Content = "Close", IsCancel = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         close.Click += (_, _) => Close();
         _openButton.Click += async (_, _) => await OpenAsync();
 

@@ -60,6 +60,7 @@ public sealed class TranslatePassageWindow : FeatureWindow
     private readonly bool _counterpartIsTranslation;
 
     private readonly ComboBox _voices;
+    private bool _showingDefaultVoice;
     private readonly Button _readAloud;
     private readonly Button _stopReading;
     private readonly TextBlock _listenStatus;
@@ -116,11 +117,11 @@ public sealed class TranslatePassageWindow : FeatureWindow
         _voices = new ComboBox
         {
             Width = 340,
-            ItemTemplate = new FuncDataTemplate<InstalledVoiceToken>((voice, _) => new TextBlock { Text = VoiceLabel(voice) })
+            ItemTemplate = new FuncDataTemplate<InstalledVoiceToken>((voice, _) => new TextBlock { Text = voice?.Label, TextTrimming = TextTrimming.CharacterEllipsis })
         };
         _voices.SelectionChanged += (_, _) =>
         {
-            if (_voices.SelectedItem is InstalledVoiceToken voice) SpeechService.SetVoice(voice.Name);
+            if (!_showingDefaultVoice && _voices.SelectedItem is InstalledVoiceToken voice) SpeechService.SetVoice(voice.Name);
         };
 
         var moreVoices = new Button { Content = "Get more voices…", Classes = { "link" }, VerticalAlignment = VerticalAlignment.Center };
@@ -128,14 +129,24 @@ public sealed class TranslatePassageWindow : FeatureWindow
         moreVoices.IsVisible = !Setup.MacDataFolder.OnDevice;
         moreVoices.Click += (_, _) => OpenSpokenContentSettings();
 
-        var voiceRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var voiceRow = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), ColumnSpacing = 10 };
+        Grid.SetColumn(_voices, 1);
+        Grid.SetColumn(moreVoices, 2);
         voiceRow.Children.Add(new TextBlock { Text = "Voice:", VerticalAlignment = VerticalAlignment.Center });
         voiceRow.Children.Add(_voices);
         voiceRow.Children.Add(moreVoices);
+        if (Setup.MacDataFolder.OnDevice)
+        {
+            // A phone has not room for all of it, and has no link beside it.
+            voiceRow.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+            _voices.Width = double.NaN;
+            _voices.MaxWidth = 340;
+            _voices.HorizontalAlignment = HorizontalAlignment.Left;
+        }
 
-        _readAloud = new Button { Content = new IconLabel("ReadAloud", "Read Aloud"), MinWidth = 130 };
+        _readAloud = new Button { Content = new IconLabel("ReadAloud", "Read Aloud"), MinWidth = 130, HorizontalContentAlignment = HorizontalAlignment.Center };
         _readAloud.Click += (_, _) => OnReadAloud();
-        _stopReading = new Button { Content = new IconLabel("Stop", "Stop"), IsEnabled = false, MinWidth = 84 };
+        _stopReading = new Button { Content = new IconLabel("Stop", "Stop"), IsEnabled = false, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };
         _stopReading.Click += (_, _) =>
         {
             SpeechService.Stop();
@@ -271,7 +282,10 @@ public sealed class TranslatePassageWindow : FeatureWindow
         root.Children.Add(top);
         root.Children.Add(footer);
         root.Children.Add(aiResultBox);
-        Content = root;
+
+        // A window is never less than 720 high. A phone is, and the box for the
+        // answer was squeezed flat over the buttons, so there it all scrolls.
+        Content = Setup.MacDataFolder.OnDevice ? new ScrollViewer { Content = root } : root;
 
         RefreshAiButtons();
         LoadVoices();
@@ -320,11 +334,6 @@ public sealed class TranslatePassageWindow : FeatureWindow
         return new Border { Classes = { "panel" }, Padding = new Thickness(12, 8), Child = scroller, MinHeight = 44 };
     }
 
-    private static string VoiceLabel(InstalledVoiceToken? voice) =>
-        voice == null ? string.Empty
-        : string.IsNullOrEmpty(voice.Gender) ? $"{voice.Name} ({voice.CultureDisplayName})"
-        : $"{voice.Name} ({voice.CultureDisplayName}, {voice.Gender})";
-
     private void LoadVoices()
     {
         var voices = SpeechService.GetInstalledVoices();
@@ -345,7 +354,11 @@ public sealed class TranslatePassageWindow : FeatureWindow
         try { preferred = UI.SpeechSettings.PreferredVoiceName; }
         catch (Exception) { preferred = null; }
 
-        _voices.SelectedItem = (preferred != null ? voices.FirstOrDefault(v => v.Name == preferred) : null) ?? voices[0];
+        // On a device the one shown is the one that would speak anyway, so it is
+        // not saved as a choice: the reader may change it in the device's settings.
+        _showingDefaultVoice = Setup.MacDataFolder.OnDevice;
+        _voices.SelectedItem = (preferred != null ? voices.FirstOrDefault(v => v.Name == preferred) : null) ?? SpeechService.DefaultVoice(voices);
+        _showingDefaultVoice = false;
     }
 
     private void OnReadAloud()
@@ -428,10 +441,10 @@ public sealed class TranslatePassageWindow : FeatureWindow
         var lengthLooksOff = ratio > 5.0 || ratio < 0.2;
 
         _ingestedStatus.Text = lengthLooksOff
-            ? $"Found at [{matchedRef}] - but its length differs a lot from the passage above. That " +
+            ? $"Found at {PassageCitation.Bracketed(matchedRef)} - but its length differs a lot from the passage above. That " +
               "can be normal (a translation grouping several original lines under one citation), or a " +
               "sign the two editions number citations differently here. Compare the refs before trusting this."
-            : $"Found at [{matchedRef}]:";
+            : $"Found at {PassageCitation.Bracketed(matchedRef)}:";
         SetIngested(matchedText);
     }
 

@@ -274,6 +274,10 @@ public sealed class PageHost : Panel
         Grid.SetColumn(title, 1);
         bar.Children.Add(title);
 
+        var report = AiReports.ButtonFor(page);
+        Grid.SetColumn(report, 2);
+        bar.Children.Add(report);
+
         var barBorder = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Child = bar };
         barBorder.Bind(Border.BackgroundProperty, barBorder.GetResourceObservable("Cc.Toolbar"));
         barBorder.Bind(Border.BorderBrushProperty, barBorder.GetResourceObservable("Cc.Rule"));
@@ -337,6 +341,12 @@ public sealed class PageHost : Panel
     private static (Control Frame, Action<Size> StepAside) DialogFrame(PageWindow page)
     {
         var scroller = new CardScroller(page);
+
+        // A card has no bar to put it in.
+        var report = AiReports.ButtonFor(page);
+        report.HorizontalAlignment = HorizontalAlignment.Center;
+        DockPanel.SetDock(report, Dock.Bottom);
+
         var card = new Border
         {
             CornerRadius = new CornerRadius(14),
@@ -344,7 +354,7 @@ public sealed class PageHost : Panel
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             ClipToBounds = true,
-            Child = scroller,
+            Child = new DockPanel { Children = { report, scroller } },
             BoxShadow = BoxShadows.Parse("0 12 40 0 #66000000")
         };
         card.Bind(Border.BackgroundProperty, card.GetResourceObservable("Cc.Window"));

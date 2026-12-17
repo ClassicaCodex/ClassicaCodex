@@ -74,6 +74,18 @@ public class PageWindow : ContentControl
 
     public string? Title { get; set; }
     public PageWindow? Owner { get; private set; }
+
+    /// <summary>What Gemini last answered on this page, for <see cref="AiReports"/>. Null until it has.</summary>
+    public string? AiAnswer { get; private set; }
+
+    public event EventHandler? AiAnswered;
+
+    internal void TakeAiAnswer(string answer)
+    {
+        AiAnswer = answer;
+        AiAnswered?.Invoke(this, EventArgs.Empty);
+    }
+
     public bool IsActive { get; internal set; }
     public bool IsDialog => _dialogResult != null;
 

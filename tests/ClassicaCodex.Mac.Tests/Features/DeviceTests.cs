@@ -514,6 +514,48 @@ public class DeviceTests
         }
     }
 
+    [Fact]
+    public void The_voice_offered_first_is_the_devices_own_and_not_the_first_in_the_list()
+    {
+        var albanian = new InstalledVoiceToken("sq-al-language", "Albanian (Albania)", string.Empty);
+        var english = new InstalledVoiceToken("en-us-x-iol-local", "English (United States)", string.Empty) { Label = "English (United States), voice 2" };
+        var engine = new FakeSpeech { DefaultVoice = english.Name };
+        SpeechService.EngineInstead = engine;
+
+        try
+        {
+            Assert.Same(english, SpeechService.DefaultVoice(new[] { albanian, english }));
+            Assert.Equal("English (United States), voice 2", english.ToString());
+            Assert.Equal("sq-al-language (Albanian (Albania))", albanian.ToString());
+        }
+        finally
+        {
+            SpeechService.EngineInstead = null;
+        }
+
+        Assert.Same(albanian, SpeechService.DefaultVoice(new[] { albanian, english }));
+    }
+
+    [Fact]
+    public void Voices_are_asked_for_again_while_the_device_is_still_starting_its_speech()
+    {
+        var engine = new FakeSpeech();
+        SpeechService.EngineInstead = engine;
+        SpeechService.ForgetVoices();
+
+        try
+        {
+            Assert.Empty(SpeechService.GetInstalledVoices());
+            engine.Installed = new[] { new InstalledVoiceToken("a", "English", string.Empty) };
+            Assert.Single(SpeechService.GetInstalledVoices());
+        }
+        finally
+        {
+            SpeechService.EngineInstead = null;
+            SpeechService.ForgetVoices();
+        }
+    }
+
     private sealed class FakeSpeech : ISpeechEngine
     {
         public List<string> Spoken { get; } = new();
@@ -522,7 +564,11 @@ public class DeviceTests
 
         public bool IsSpeaking => false;
 
-        public IReadOnlyList<InstalledVoiceToken> Voices() => Array.Empty<InstalledVoiceToken>();
+        public string? DefaultVoice { get; init; }
+
+        public IReadOnlyList<InstalledVoiceToken> Installed { get; set; } = Array.Empty<InstalledVoiceToken>();
+
+        public IReadOnlyList<InstalledVoiceToken> Voices() => Installed;
 
         public void Speak(string text, string? voiceName) => Spoken.Add(text);
 

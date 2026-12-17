@@ -1338,7 +1338,7 @@ public sealed class GuidedSetupWindow : FeatureWindow
 
         try
         {
-            using var awake = SetupRunner.StayAwake?.Invoke();
+            using var awake = SetupRunner.StayAwake?.Invoke("Building the word index");
 
             var service = new WordIndexService();
             var token = _cts.Token;

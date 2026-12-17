@@ -295,6 +295,17 @@ public sealed class SettingsWindow : FeatureWindow
         if (Setup.MacDataFolder.OnDevice)
             root.Children.Add(Links(("Privacy policy →", ProjectLinks.PrivacyPolicy)));
 
+        if (AiReporting.Report != null)
+        {
+            root.Children.Add(new TextBlock
+            {
+                Text = "To report something an AI wrote, tap Report at the top of the page it is on. In an AI translation of a whole work, touch and hold the line.",
+                TextWrapping = TextWrapping.Wrap,
+                Classes = { "muted" },
+                Margin = new Thickness(0, 8, 0, 18)
+            });
+        }
+
         var anthropic = KeyBox(TranslationSettings.AnthropicApiKey);
         var gemini = KeyBox(TranslationSettings.GeminiApiKey);
 
@@ -324,7 +335,7 @@ public sealed class SettingsWindow : FeatureWindow
         root.Children.Add(confirm);
 
         var status = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
-        var save = new Button { Content = "Save", Classes = { "accent" }, MinWidth = 96, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+        var save = new Button { Content = "Save", Classes = { "accent" }, MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         save.Click += async (_, _) =>
         {
             if (Setup.MacDataFolder.OnDevice)
@@ -432,7 +443,7 @@ public sealed class SettingsWindow : FeatureWindow
         var voices = SpeechService.GetInstalledVoices();
         var picker = new ComboBox
         {
-            ItemsSource = voices.Select(v => $"{v.Name}  ({v.CultureDisplayName})").Prepend("The system voice").ToList()
+            ItemsSource = voices.Select(v => v.Label).Prepend("The system voice").ToList()
         };
         UpTo(340, picker, voice);
         var current = SpeechSettings.PreferredVoiceName;

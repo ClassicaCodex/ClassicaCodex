@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open book, for the notification. Android draws one from its shape alone, in a colour of its own. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="#FFFFFFFF"
+      android:pathData="M11,6.2C9.2,4.9 6.6,4.3 3.6,4.4C2.7,4.4 2,5.1 2,6v11.4c0,0.9 0.7,1.6 1.6,1.6C6.6,18.9 9.2,19.3 11,20.5z" />
+  <path android:fillColor="#FFFFFFFF"
+      android:pathData="M13,6.2C14.8,4.9 17.4,4.3 20.4,4.4C21.3,4.4 22,5.1 22,6v11.4c0,0.9 -0.7,1.6 -1.6,1.6C17.4,18.9 14.8,19.3 13,20.5z" />
+</vector>

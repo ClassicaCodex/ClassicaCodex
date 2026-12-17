@@ -31,6 +31,8 @@
     <!-- The one part of how a phone shows a dialog that needs nothing of a
          phone's, and which no other test could reach. -->
     <Compile Include="..\..\src\ClassicaCodex.iOS\CardScroller.cs" Link="Touch\CardScroller.cs" />
+    <Compile Include="..\..\src\ClassicaCodex.iOS\AiReportText.cs" Link="Touch\AiReportText.cs" />
+    <Compile Include="..\..\src\ClassicaCodex.iOS\TouchNames.cs" Link="Touch\TouchNames.cs" />
   </ItemGroup>
 
   <PropertyGroup>

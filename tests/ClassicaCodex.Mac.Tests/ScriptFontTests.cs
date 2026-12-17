@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using ClassicaCodex.Core.Models;
 using ClassicaCodex.Mac.Platform;
 using Xunit;
@@ -23,6 +24,18 @@ public class ScriptFontTests
     private const string Greek = "δεινοὶ κατὰ κοιλίαν εἰσὶν οἱ πολύποδες";
 
     private static TextNode Line(string text) => new() { Text = text };
+
+    /// <summary>Android knows its "serif" only when it stands alone.</summary>
+    [Fact]
+    public void A_face_named_twice_is_listed_once()
+    {
+        static FontFamily Face(string names) => new(names);
+
+        Assert.Equal(Face("serif"), ScriptFonts.Join(Face("serif"), Face("serif")));
+        Assert.Equal(Face("Palatino, Georgia, serif"), ScriptFonts.Join(Face("Palatino"), Face("Palatino, Georgia, serif")));
+        Assert.Equal(Face("Hebrew, Georgia, serif, Palatino"), ScriptFonts.Compose(ScriptFonts.Join(Face("Georgia, serif"), Face("Palatino, serif")), "Hebrew"));
+        Assert.Equal(Face("avares://App/Fonts#Own, serif"), ScriptFonts.Compose(Face("serif"), "avares://App/Fonts#Own"));
+    }
 
     [Theory]
     [InlineData(Mark + Greek)]

@@ -174,7 +174,7 @@ public sealed class PassageSetExportWindow : FeatureWindow
         var exportContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         exportContent.Children.Add(Glyphs.Icon("Export", 14));
         exportContent.Children.Add(new TextBlock { Text = "Export…", VerticalAlignment = VerticalAlignment.Center });
-        _export = new Button { Content = exportContent, Classes = { "accent" }, IsDefault = true, MinWidth = 96 };
+        _export = new Button { Content = exportContent, Classes = { "accent" }, IsDefault = true, MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center };
         _export.Click += async (_, _) => await ExportAsync();
 
         var close = new Button { Content = "Close", MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center };

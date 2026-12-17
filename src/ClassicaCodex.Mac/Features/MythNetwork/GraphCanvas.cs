@@ -5,6 +5,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using ClassicaCodex.Mac.Platform;
 using ClassicaCodex.UI;
 
 namespace ClassicaCodex.Mac.Features.MythNetwork;
@@ -332,7 +333,8 @@ internal sealed class GraphCanvas : Control
 
         if (_nodes.Count == 0)
         {
-            var empty = new FormattedText(EmptyMessage, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            // Drawn here, so the rewording every line of text has on a tablet does not reach it.
+            var empty = new FormattedText(SystemWords.Say(EmptyMessage), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
                 new Typeface(fontFamily, FontStyle.Italic), 13, Brush("Cc.InkMuted"))
             {
                 MaxTextWidth = Math.Max(bounds.Width - 32, 100)

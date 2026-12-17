@@ -131,6 +131,13 @@ public static class GeminiTranslationService
     private static readonly TimeSpan[] OverloadRetryDelays =
         { TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(3) };
 
+    /// <summary>
+    /// Called as each request starts, and what it returns is given the answer.
+    /// Android sets it, to offer a way to report what comes back. It is here and
+    /// not in the windows that ask, so that none of them can be missed.
+    /// </summary>
+    public static Func<Action<string>>? Asking { get; set; }
+
     public static async Task<string> TranslateAsync(
         string passageText,
         string? sourceLanguage,
@@ -1113,6 +1120,7 @@ public static class GeminiTranslationService
     private static async Task<string> SendAsync(
         string model, string prompt, string apiKey, CancellationToken cancellationToken)
     {
+        var answered = Asking?.Invoke();
         var requestBody = JsonSerializer.Serialize(new
         {
             contents = new[]
@@ -1174,7 +1182,9 @@ public static class GeminiTranslationService
                 throw new InvalidOperationException(message);
             }
 
-            return ExtractTranslatedText(responseText);
+            var answer = ExtractTranslatedText(responseText);
+            answered?.Invoke(answer);
+            return answer;
         }
     }
 

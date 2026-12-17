@@ -36,7 +36,7 @@ internal static class CategoryShapesWindow
         var rows = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,180"), Margin = new Thickness(12, 8) };
         var status = new TextBlock { Classes = { "caption" }, TextWrapping = TextWrapping.Wrap };
 
-        var close = new Button { Content = "Close", Classes = { "accent" }, IsDefault = true, IsCancel = true, MinWidth = 84, HorizontalAlignment = HorizontalAlignment.Right };
+        var close = new Button { Content = "Close", Classes = { "accent" }, IsDefault = true, IsCancel = true, MinWidth = 84, HorizontalContentAlignment = HorizontalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
         close.Click += (_, _) => window.Close();
 
         var layout = new StackPanel { Margin = new Thickness(22, 20, 22, 18), Spacing = 12 };
