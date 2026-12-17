@@ -1,3 +1,4 @@
+using System.Text;
 using Avalonia.Media;
 using ClassicaCodex.Core.Models;
 
@@ -48,9 +49,12 @@ internal static class ScriptFonts
         new[] { "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", "Arial Hebrew", "Noto Serif Hebrew", "DejaVu Sans" },
         RightToLeft: true);
 
+    // The last range stops at its last letter, not at the end of the block:
+    // the block ends with U+FEFF, the byte-order mark, which some Greek
+    // editions carry in their text.
     private static readonly Script Arabic = new(
         "Arabic",
-        new[] { (0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF) },
+        new[] { (0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFC) },
         new[] { "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", "DejaVu Sans" },
         RightToLeft: true);
 
@@ -85,36 +89,56 @@ internal static class ScriptFonts
     internal static FontFamily Compose(FontFamily reading, string? scriptFamily) =>
         scriptFamily == null ? reading : new FontFamily($"{scriptFamily}, {reading}");
 
-    private static Script? ScriptOf(IReadOnlyList<TextNode> nodes)
-    {
-        var examined = 0;
+    private static Script? ScriptOf(IReadOnlyList<TextNode> nodes) => ScriptOf(nodes.Select(n => n.Text));
 
-        foreach (var node in nodes)
+    private static Script? ScriptOf(string text) => ScriptOf(new[] { text });
+
+    /// <summary>
+    /// Hebrew or Arabic if most of the letters are, because that turns the
+    /// whole text to be read from the right, and an edition can have a letter
+    /// of either in it and still be Greek: a word quoted, or the Arabic letter
+    /// some have where a numeral should have a line over it. Letters alone are
+    /// counted, as pointed Hebrew has more marks than letters.
+    ///
+    /// One sign is enough for cuneiform or hieroglyphs. They turn nothing, and
+    /// the reading font has none of them.
+    /// </summary>
+    private static Script? ScriptOf(IEnumerable<string?> texts)
+    {
+        int hebrew = 0, arabic = 0, others = 0, examined = 0;
+        Script? signs = null;
+
+        foreach (var text in texts)
         {
-            var text = node.Text;
             if (string.IsNullOrEmpty(text)) continue;
 
-            var script = ScriptOf(text);
-            if (script != null) return script;
+            foreach (var rune in text.EnumerateRunes())
+            {
+                var script = ScriptOf(rune.Value);
+                if (script is { RightToLeft: false }) signs ??= script;
+
+                if (!Rune.IsLetter(rune)) continue;
+
+                if (ReferenceEquals(script, Hebrew)) hebrew++;
+                else if (ReferenceEquals(script, Arabic)) arabic++;
+                else others++;
+            }
 
             examined += text.Length;
-            if (examined >= CharactersExamined) return null;
+            if (examined >= CharactersExamined) break;
         }
 
-        return null;
+        if (hebrew + arabic > others) return hebrew >= arabic ? Hebrew : Arabic;
+        return signs;
     }
 
-    private static Script? ScriptOf(string text)
+    private static Script? ScriptOf(int codepoint)
     {
-        foreach (var rune in text.EnumerateRunes())
-        {
-            var value = rune.Value;
-            if (value < 0x0591 || (value > 0x08FF && value < 0xFB1D) || (value > 0xFEFF && value <= 0xFFFF)) continue;
+        if (codepoint < 0x0591 || (codepoint > 0x08FF && codepoint < 0xFB1D) || (codepoint > 0xFEFC && codepoint <= 0xFFFF)) return null;
 
-            foreach (var script in Scripts)
-            {
-                if (script.Contains(value)) return script;
-            }
+        foreach (var script in Scripts)
+        {
+            if (script.Contains(codepoint)) return script;
         }
 
         return null;

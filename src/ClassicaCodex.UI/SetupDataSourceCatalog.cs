@@ -7,6 +7,7 @@ using ClassicaCodex.Ingestion.Oracc;
 using ClassicaCodex.Ingestion.AiTranslations;
 using ClassicaCodex.Ingestion.Antony;
 using ClassicaCodex.Ingestion.Aquinas;
+using ClassicaCodex.Ingestion.Aristophanes;
 using ClassicaCodex.Ingestion.Bfm;
 using ClassicaCodex.Ingestion.Catmus;
 using ClassicaCodex.Ingestion.Dante;
@@ -164,6 +165,9 @@ public static class SetupDataSourceCatalog
 
         /// <summary>The Arabian Nights in Burton's translation, with the third Supplemental volume.</summary>
         public const string ArabianNights = NightsIngestService.CollectionKey;
+
+        /// <summary>Nine plays of Aristophanes in the Athenian Society's English, beside the Perseus Greek.</summary>
+        public const string Aristophanes1912 = AristophanesIngestService.CollectionKey;
     }
 
     /// <summary>
@@ -201,6 +205,7 @@ public static class SetupDataSourceCatalog
         CollectionKeys.Goetia => "The Goetia (Mathers and Crowley, 1904)",
         CollectionKeys.LifeOfAntony => "Athanasius, Life of Antony (English)",
         CollectionKeys.ArabianNights => "The Arabian Nights (Burton)",
+        CollectionKeys.Aristophanes1912 => "Aristophanes in English (Athenian Society, 1912)",
         _ => key
     };
 
@@ -1683,14 +1688,57 @@ public static class SetupDataSourceCatalog
                     await editionRepo.CountByCollectionAsync(CollectionKeys.ArabianNights) > 0
             },
 
+            new SetupDataSource
+            {
+                Title = "Aristophanes in English: the nine plays Perseus has only in Greek",
+                RepoUrl = "https://www.gutenberg.org/ebooks/8689",
+                DisplayNote = "about 1.2 MB in two downloads",
+                DefaultDestination = Path.Combine(dataRoot, "aristophanes-1912"),
+                FetchMode = SetupFetchMode.SelfManaged,
+
+                Links =
+                {
+                    new SetupLink { Text = "The Eleven Comedies, volume 1, at Project Gutenberg", Url = "https://www.gutenberg.org/ebooks/8688" },
+                    new SetupLink { Text = "The Eleven Comedies, volume 2, at Project Gutenberg", Url = "https://www.gutenberg.org/ebooks/8689" }
+                },
+
+                PlainLanguageDescription =
+                    "English for the Acharnians, the Knights, the Wasps, the Peace, the Lysistrata, the "
+                    + "Thesmophoriazusae, the Frogs, the Ecclesiazusae and the Wealth, in the prose translation "
+                    + "the Athenian Society printed in London in 1912. Perseus has English for the other two "
+                    + "plays, the Clouds and the Birds, and for these nine only Greek. "
+                    + "Each is filed beside the Perseus Greek as another edition of the play and cited by the "
+                    + "Greek line each speech starts at, so the two pages keep together. The book has no line "
+                    + "numbers: these were matched by a program and, where that was unsure, by an AI reading "
+                    + "the English against the Greek. No classicist has checked them. "
+                    + "The translation is as frank about sex as Aristophanes is. Its introductions and "
+                    + "footnotes are left out. Public domain.",
+
+                RunIngest = async (root, progress, ct) =>
+                {
+                    var service = new AristophanesIngestService();
+                    var outcome = await service.IngestAsync(root, progress, ct);
+
+                    if (service.PassagesInstalled > 0)
+                        await editionRepo.StampCollectionAsync(root, CollectionKeys.Aristophanes1912, ct);
+
+                    return outcome;
+                },
+
+                CheckComplete = async () =>
+                    await editionRepo.IsCollectionCompleteAsync(CollectionKeys.Aristophanes1912),
+                CheckHasSomeContent = async () =>
+                    await editionRepo.CountByCollectionAsync(CollectionKeys.Aristophanes1912) > 0
+            },
+
             // After every text collection, because each translation is filed
             // beside a text one of them installs, and arrives only if that text
             // is already here.
             new SetupDataSource
             {
-                Title = "Classica Codex AI translations of passages with no published English",
+                Title = "Classica Codex AI translations of texts with no published English",
                 RepoUrl = AiTranslationsIngestService.RepositoryUrl,
-                DisplayNote = "about 8 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
+                DisplayNote = "about 32 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
                 DefaultDestination = aiTranslationsDestination,
 
                 // The translations are JSON, and a clone writes out only XML
@@ -1713,16 +1761,19 @@ public static class SetupDataSourceCatalog
                 },
 
                 PlainLanguageDescription =
-                    "English for passages that have none published: about 15,900 lines from 446 works in twelve "
-                    + "languages - Greek and Latin, Old Norse, Middle High German, Egyptian, Old French, Dante's "
-                    + "Italian, Hebrew and Aramaic - the passages that the Atlas of Ancient Myth, Magic in the "
-                    + "Ancient Texts and a study of demons and angels cite. Each is filed beside the text it "
-                    + "translates, line for line, as another translation of that work. "
-                    + "These are AI translations. Claude made them from the original, a second AI, Codex, checked "
-                    + "them against it, and the objections that held up were corrected; no specialist has "
-                    + "reviewed them. The reader labels every one \"Claude (AI-generated)\", and since only the "
-                    + "cited passages were translated, most cover part of a work and the edition list says how "
-                    + "much. "
+                    "English for texts that have none published, in two parts. 314 whole Latin and Greek works, "
+                    + "about 10.7 million words of English, for which we could find no complete English "
+                    + "translation by a person - from Perseus, First1KGreek, CSEL and the Patrologia Latina. "
+                    + "And about 15,800 lines from 440 more works in twelve languages - Greek and Latin, Old Norse, "
+                    + "Middle High German, Egyptian, Old French, Dante's Italian, Hebrew and Aramaic - the passages "
+                    + "that the Atlas of Ancient Myth, Magic in the Ancient Texts and a study of demons and angels "
+                    + "cite. Each is filed beside the text it translates, line for line, as another translation "
+                    + "of that work. "
+                    + "These are AI translations. Claude made them from the original and a second AI, Codex, "
+                    + "checked them against it: every cited passage, but only samples of the whole works, about "
+                    + "4% of their words. The objections that held up were corrected; no specialist has reviewed "
+                    + "them. The reader labels every one \"Claude (AI-generated)\". A cited-passage translation "
+                    + "covers part of its work, and the edition list says how much. "
                     + "Install the collections they translate first: a translation whose text is not in your "
                     + "library is skipped and noted, and running this step again after adding a collection "
                     + "picks it up. Each translation carries its source's licence, CC BY-SA 4.0 or CC BY 4.0, "

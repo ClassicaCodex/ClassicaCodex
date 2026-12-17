@@ -249,4 +249,79 @@ public class ScriptFontTests
 
         Assert.NotNull(chosen);
     }
+
+    /// <summary>
+    /// U+FEFF, the byte-order mark, shows nothing and turns up inside the text
+    /// of some Greek editions. It is also the last codepoint of the block the
+    /// Arabic presentation forms are in, and while the Arabic range ran to the
+    /// end of the block, one of them had a whole Greek edition drawn from the
+    /// right in an Arabic font.
+    /// </summary>
+    [Theory]
+    [InlineData("\uFEFFδεινοὶ κατὰ κοιλίαν εἰσὶν οἱ πολύποδες")]
+    [InlineData("δεινοὶ κατὰ κοιλίαν \uFEFFεἰσὶν οἱ πολύποδες")]
+    [InlineData("\uFEFF")]
+    public void AByteOrderMarkDoesNotMakeGreekArabic(string text)
+    {
+        Assert.False(ScriptFonts.ContainsArabic(text));
+
+        var edition = new[] { Line("μῆνιν ἄειδε θεά"), Line(text) };
+        Assert.False(ScriptFonts.IsRightToLeft(edition));
+        Assert.Null(ScriptFonts.FamilyFor(edition));
+    }
+
+    /// <summary>The first and last assigned presentation forms, and a text with the mark before it.</summary>
+    [Theory]
+    [InlineData("\uFE70")]
+    [InlineData("\uFEFC")]
+    [InlineData("\uFEFFكتاب أرسطوطالس فى الشعراء")]
+    public void ArabicBesideTheByteOrderMarkIsStillArabic(string text)
+    {
+        Assert.True(ScriptFonts.ContainsArabic(text));
+        Assert.True(ScriptFonts.IsRightToLeft(new[] { Line(text) }));
+    }
+
+    /// <summary>
+    /// A few letters of another script do not turn the text around them. Some
+    /// Greek editions have the Arabic letter U+0772 where a numeral should have
+    /// a line over it, and some translations quote a word of Hebrew; either
+    /// had the whole edition drawn right to left.
+    /// </summary>
+    [Theory]
+    [InlineData("μέχρι εὐθυνῶν, ἐγγυητὰς δ\u0772 ἐκ τοῦ αὐτοῦ τέλους")]
+    [InlineData("\u0772ζῷον λογικὸν θνητόν")]
+    [InlineData("יום the day of which it is written, and the evening before it")]
+    public void OneLetterDoesNotTurnTheTextAroundIt(string text)
+    {
+        var edition = new[] { Line(text), Line("μῆνιν ἄειδε θεά") };
+
+        Assert.False(ScriptFonts.IsRightToLeft(new[] { Line(text) }));
+        Assert.False(ScriptFonts.IsRightToLeft(edition));
+        Assert.Null(ScriptFonts.FamilyFor(edition));
+    }
+
+    /// <summary>
+    /// Nor does a little Greek or Latin turn Hebrew or Arabic. The Hebrew is
+    /// pointed, so it has more marks than letters, and only its letters are to
+    /// be counted.
+    /// </summary>
+    [Theory]
+    [InlineData("LXX: " + Hebrew)]
+    [InlineData("ποιητική كتاب أرسطوطالس فى الشعراء")]
+    public void AFewGreekOrLatinLettersDoNotTurnHebrewOrArabic(string text) =>
+        Assert.True(ScriptFonts.IsRightToLeft(new[] { Line("LXX"), Line(text) }));
+
+    /// <summary>
+    /// Cuneiform and hieroglyphs are the other way about: what they need is a
+    /// font that has them, so one sign is enough. The German translations of
+    /// Egyptian texts have the brackets of the royal names in hieroglyphs.
+    /// </summary>
+    [Fact]
+    public void OneHieroglyphInATranslationIsStillFound()
+    {
+        var translation = new[] { Line("Stele"), Line("Der König \U00013379Cheperkare\U0001337A, er lebe ewig") };
+
+        Assert.True(ScriptFonts.NeedsEgyptian(translation));
+        Assert.False(ScriptFonts.IsRightToLeft(translation));
+    }
 }

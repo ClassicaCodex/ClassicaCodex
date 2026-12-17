@@ -105,9 +105,10 @@ public sealed record AiTranslationsSurvey(int Files, int WithSource, int Install
 
 /// <summary>
 /// Puts the Classica Codex AI translations into the library: English for
-/// passages that have no published English, 446 works in twelve languages,
-/// made by Claude and checked by a second AI, Codex, and reviewed by no
-/// specialist.
+/// texts that have no published English - 314 whole Latin and Greek works,
+/// and cited passages from 440 more works in twelve languages - made by
+/// Claude, checked by a second AI, Codex (the whole works only in samples),
+/// and reviewed by no specialist.
 ///
 /// <b>They are stored the way Create Translation stores Gemini's.</b> One
 /// translation edition per work, "&lt;work&gt;.ai-claude", whose translator,

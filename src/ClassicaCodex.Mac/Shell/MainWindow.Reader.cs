@@ -151,21 +151,49 @@ public partial class MainWindow
     private void OnPaneUserSelected(ReaderPane source, int index)
     {
         RememberReadingPosition(source, index);
+        SelectInOtherPage(source, index);
+        ShowSelectedInOtherPage(source);
+    }
+
+    /// <summary>
+    /// The page a passage was last chosen in, by the reader or by a jump. The
+    /// other page has one selected as well, to go with it, and that one is not
+    /// what the reader means by Copy or where Back should return them.
+    /// </summary>
+    private ReaderPane? _chosenIn;
+
+    /// <summary>Both pages, the one a passage was last chosen in first.</summary>
+    private ReaderPane[] PagesByChoice()
+    {
+        var chosen = _chosenIn ?? _originalPane;
+        return new[] { chosen, Counterpart(chosen) };
+    }
+
+    private void SelectInOtherPage(ReaderPane source, int index)
+    {
+        _chosenIn = source;
         if (!_panesLinked) return;
 
+        // By citation: row for row, line 9 of the Iliad selected the ninth
+        // section of Murray's translation, which is line 285. A page with no
+        // such passage has nothing selected, rather than something else.
         var target = Counterpart(source);
-        if (index < 0 || index >= target.Count) return;
+        target.SelectOnly(ReaderPageMatch.RowHolding(source, index, target));
+    }
 
-        target.SelectOnly(index);
-        target.EnsureVisible(index);
+    private void ShowSelectedInOtherPage(ReaderPane source)
+    {
+        var target = Counterpart(source);
+        var row = target.SelectedIndex;
+        if (_panesLinked && row >= 0) MoveFollower(target, () => target.EnsureVisible(row));
     }
 
     /// <summary>
     /// Scrolling one pane scrolls the other to the same passage. By passage,
     /// not by pixel: the two editions set their text at different lengths, and
     /// a pixel offset would drift a line further apart at every paragraph.
-    /// A pane with no such passage - a shorter edition, a message - is no
-    /// reason to move the other.
+    /// The same passage is the one cited alike, not the one in the same row,
+    /// and a pane with nothing numbered alike is no reason to move the other.
     /// </summary>
     private void OnPaneTopChanged(ReaderPane source)
     {
@@ -206,12 +234,15 @@ public partial class MainWindow
         var target = Counterpart(leader);
         if (target.Count == 0) return;
 
-        var ordinal = leader.TopIndex;
-        if (ordinal < 0 || ordinal >= target.Count) return;
-        if (target.TopIndex == ordinal) return;
+        var row = ReaderPageMatch.RowToFollow(leader, target);
+        if (row >= 0) MoveFollower(target, () => target.ScrollToTop(row));
+    }
 
+    /// <summary>Scrolls a page because the other one moved, which must not move the other in turn.</summary>
+    private void MoveFollower(ReaderPane target, Action move)
+    {
         _scrollFollower = target;
-        target.ScrollToTop(ordinal);
+        move();
 
         // Released after layout has run, so the scroll this causes in the
         // other pane is not taken for the reader scrolling it.
@@ -318,13 +349,20 @@ public partial class MainWindow
         return true;
     }
 
-    private static bool SelectByTextNodeId(ReaderPane pane, long textNodeId)
+    private bool SelectByTextNodeId(ReaderPane pane, long textNodeId)
     {
         var row = pane.RowOfNode(textNodeId);
         if (row < 0) return false;
 
         pane.SelectOnly(row);
-        Dispatcher.UIThread.Post(() => pane.ScrollToTop(Math.Max(0, row - 2)), DispatcherPriority.Background);
+        SelectInOtherPage(pane, row);
+        Dispatcher.UIThread.Post(() =>
+        {
+            // Scrolling this page has the other start where it does, which is
+            // above the passage and can leave the one selected there off it.
+            pane.ScrollToPassage(row);
+            ShowSelectedInOtherPage(pane);
+        }, DispatcherPriority.Background);
         return true;
     }
 
@@ -410,7 +448,8 @@ public partial class MainWindow
 
     /// <summary>
     /// Puts every edition of one kind in a picker and selects the reader's
-    /// preferred collection's copy, or the first. The ordering never changes
+    /// preferred collection's copy, or the first that is not an unfinished AI
+    /// translation - see PreferredEdition. The ordering never changes
     /// with the preference - only which row is already selected.
     /// </summary>
     private EditionOption? FillPicker(
@@ -434,7 +473,8 @@ public partial class MainWindow
                 _currentWorkAttribution.Status)))
             .ToList();
 
-        var index = PreferredEdition.IndexOfDefault(ordered, PreferredCollectionSettings.Preferred);
+        var index = PreferredEdition.IndexOfDefault(
+            ordered, PreferredCollectionSettings.Preferred, e => notes.ContainsKey(e.EditionId));
 
         _fillingPickers = true;
         try
@@ -842,7 +882,7 @@ public partial class MainWindow
     {
         if (_openWork == null) return null;
 
-        foreach (var pane in new[] { _originalPane, _translationPane })
+        foreach (var pane in PagesByChoice())
         {
             if (pane.SelectedNode is { } node) return (_openWork.WorkId, node.TextNodeId);
         }
