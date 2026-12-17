@@ -107,4 +107,9 @@ with its next release.
 
 2,038 tests, zero warnings.
 
-SHA-256  (added once the release is published)
+The downloads are not code-signed, so if you would rather check one than trust it:
+
+```
+SHA-256  f719089f833bb742f63e25f803fb61d401cf926b4efa38357257c0ded887f091  ClassicaCodex-v3.21.0-win-x64.zip
+SHA-256  4d2dc83134d76b5dc46702ff18edb5185d29bd67b57a5da920a94ec2137f336e  ClassicaCodex-v3.21.0-win-arm64.zip
+```
