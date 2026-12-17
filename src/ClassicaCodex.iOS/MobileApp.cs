@@ -62,6 +62,7 @@ public sealed class MobileApp : App
             _backgroundObserver = UIApplication.Notifications.ObserveDidEnterBackground((_, _) =>
             {
                 main.SavePreferences();
+                DbConnectionFactory.CloseFile();
                 KeepLibraryOutOfBackups();
             });
         }

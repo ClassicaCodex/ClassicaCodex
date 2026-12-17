@@ -59,7 +59,7 @@ internal static partial class SystemWords
             Everything is on this iPad, and the files are in this app's folder in the Files app.
 
             classicacodex.db
-               Your library: a single SQLite file holding everything you create - tags, bookmarks, research projects - alongside the ingested texts. It is left out of iCloud and computer backups, because nearly all of it is texts that Setup can download again. So a backup restored to a new iPad won't bring your tags, bookmarks and projects. To keep them, copy this file to iCloud Drive or another place in the Files app, and copy it back here on the new iPad.
+               Your library: a single SQLite file holding everything you create - tags, bookmarks, research projects - alongside the ingested texts. It is left out of iCloud and computer backups, because nearly all of it is texts that Setup can download again. So a backup restored to a new iPad won't bring your tags, bookmarks and projects. To keep them, copy this file to iCloud Drive or another place in the Files app. On the new iPad, copy it back here before you open Setup, then close Classica Codex and open it again.
 
             ClassicaCodexData
                The files Setup downloaded. A full set is about nine gigabytes, and the folder is left out of backups. These are mostly working copies of public data, so deleting them costs nothing but the time to fetch them again. Your tags and bookmarks live in the library, not in this folder.

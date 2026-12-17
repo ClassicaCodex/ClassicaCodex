@@ -27,8 +27,8 @@ internal static partial class SystemWords
     private static readonly (string Device, string Android)[] AndroidPhrases =
     {
         // Backups. The whole app is left out of Android's, which hold 25 MB for an app.
-        ("It is left out of iCloud and computer backups, because nearly all of it is texts that Setup can download again. So a backup restored to a new iPad won't bring your tags, bookmarks and projects. To keep them, copy this file to iCloud Drive or another place in the Files app, and copy it back here on the new iPad.",
-            "It is left out of Android's backups, because nearly all of it is texts that Setup can download again. So setting up a new device from a backup won't bring your tags, bookmarks and projects. To keep them, copy this file to Google Drive or another place in the Files app, and copy it back here on the new device."),
+        ("It is left out of iCloud and computer backups, because nearly all of it is texts that Setup can download again. So a backup restored to a new iPad won't bring your tags, bookmarks and projects. To keep them, copy this file to iCloud Drive or another place in the Files app. On the new iPad, copy it back here before you open Setup, then close Classica Codex and open it again.",
+            "It is left out of Android's backups, because nearly all of it is texts that Setup can download again. So setting up a new device from a backup won't bring your tags, bookmarks and projects. To keep them, copy this file to Google Drive or another place in the Files app. On the new device, copy it back here before you open Setup, then close Classica Codex and open it again."),
         ("They are included when you back up this iPad.",
             "Android's backups leave them out, so copy anything you want to keep to another place."),
 

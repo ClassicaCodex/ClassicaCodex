@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using ClassicaCodex.Data;
 using ClassicaCodex.iOS;
 using ClassicaCodex.Mac;
 using ClassicaCodex.Mac.Features.Setup;
@@ -68,7 +69,11 @@ public sealed class MobileApp : App
     }
 
     /// <summary>Android may end the app without another word once it is off the screen.</summary>
-    public static void LeavingScreen() => _main?.SavePreferences();
+    public static void LeavingScreen()
+    {
+        _main?.SavePreferences();
+        DbConnectionFactory.CloseFile();
+    }
 
     /// <summary>
     /// Asks for the whole screen, the strips behind the clock and the Home bar
