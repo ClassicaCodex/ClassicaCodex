@@ -7,6 +7,7 @@ using ClassicaCodex.Ingestion.Oracc;
 using ClassicaCodex.Ingestion.AiTranslations;
 using ClassicaCodex.Ingestion.Antony;
 using ClassicaCodex.Ingestion.Aquinas;
+using ClassicaCodex.Ingestion.Aristophanes;
 using ClassicaCodex.Ingestion.Bfm;
 using ClassicaCodex.Ingestion.Catmus;
 using ClassicaCodex.Ingestion.Dante;
@@ -172,6 +173,9 @@ public static class SetupDataSourceCatalog
 
         /// <summary>The Arabian Nights in Burton's translation, with the third Supplemental volume.</summary>
         public const string ArabianNights = NightsIngestService.CollectionKey;
+
+        /// <summary>Nine plays of Aristophanes in the Athenian Society's English, beside the Perseus Greek.</summary>
+        public const string Aristophanes1912 = AristophanesIngestService.CollectionKey;
     }
 
     /// <summary>
@@ -209,6 +213,7 @@ public static class SetupDataSourceCatalog
         CollectionKeys.Goetia => "The Goetia (Mathers and Crowley, 1904)",
         CollectionKeys.LifeOfAntony => "Athanasius, Life of Antony (English)",
         CollectionKeys.ArabianNights => "The Arabian Nights (Burton)",
+        CollectionKeys.Aristophanes1912 => "Aristophanes in English (Athenian Society, 1912)",
         _ => key
     };
 
@@ -1688,6 +1693,49 @@ public static class SetupDataSourceCatalog
                     await editionRepo.IsCollectionCompleteAsync(CollectionKeys.ArabianNights),
                 CheckHasSomeContent = async () =>
                     await editionRepo.CountByCollectionAsync(CollectionKeys.ArabianNights) > 0
+            },
+
+            new SetupDataSource
+            {
+                Title = "Aristophanes in English: the nine plays Perseus has only in Greek",
+                RepoUrl = "https://www.gutenberg.org/ebooks/8689",
+                DisplayNote = "about 1.2 MB in two downloads",
+                DefaultDestination = Path.Combine(dataRoot, "aristophanes-1912"),
+                FetchMode = SetupFetchMode.SelfManaged,
+
+                Links =
+                {
+                    new SetupLink { Text = "The Eleven Comedies, volume 1, at Project Gutenberg", Url = "https://www.gutenberg.org/ebooks/8688" },
+                    new SetupLink { Text = "The Eleven Comedies, volume 2, at Project Gutenberg", Url = "https://www.gutenberg.org/ebooks/8689" }
+                },
+
+                PlainLanguageDescription =
+                    "English for the Acharnians, the Knights, the Wasps, the Peace, the Lysistrata, the "
+                    + "Thesmophoriazusae, the Frogs, the Ecclesiazusae and the Wealth, in the prose translation "
+                    + "the Athenian Society printed in London in 1912. Perseus has English for the other two "
+                    + "plays, the Clouds and the Birds, and for these nine only Greek. "
+                    + "Each is filed beside the Perseus Greek as another edition of the play and cited by the "
+                    + "Greek line each speech starts at, so the two pages keep together. The book has no line "
+                    + "numbers: these were matched by a program and, where that was unsure, by an AI reading "
+                    + "the English against the Greek. No classicist has checked them. "
+                    + "The translation is as frank about sex as Aristophanes is. Its introductions and "
+                    + "footnotes are left out. Public domain.",
+
+                RunIngest = async (root, progress, ct) =>
+                {
+                    var service = new AristophanesIngestService();
+                    var outcome = await service.IngestAsync(root, progress, ct);
+
+                    if (service.PassagesInstalled > 0)
+                        await editionRepo.StampCollectionAsync(root, CollectionKeys.Aristophanes1912, ct);
+
+                    return outcome;
+                },
+
+                CheckComplete = async () =>
+                    await editionRepo.IsCollectionCompleteAsync(CollectionKeys.Aristophanes1912),
+                CheckHasSomeContent = async () =>
+                    await editionRepo.CountByCollectionAsync(CollectionKeys.Aristophanes1912) > 0
             },
 
             // After every text collection, because each translation is filed

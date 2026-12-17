@@ -173,6 +173,8 @@ Go to Citation
 
    A work's identifier will do in place of an edition's (tlg0020.tlg001 457), and so will a whole CTS URN (urn:cts:greekLit:tlg0020.tlg001.perseus-grc2:457). A range opens at its first line. If the citation names an edition your library does not have, the same work is searched in the edition it does have, and the window says so, since the two may be numbered differently. A museum object the Atlas cites, artifact:London E 163, opens in the Art and Archaeology browser.
 
+   References as books print them work too: Thuc. 2.40.1, Pl. Resp. 514a, Verg. Aen. 4.1, Cic. Off. 1.22, or the names written out, Plato, Republic 514a. The abbreviations are the ones LSJ and Lewis & Short use, and the longer forms most books use instead: Thuc. as well as LSJ's Th., Resp. as well as R. Paste a whole footnote and every reference in it is listed with its line; Return opens the one chosen and moves to the next, and the window stays open until you close it. A number alone after a reference is in the same work (Hdt. 1.1, 5.3), id. is the same author and ibid. the same work, and an orator is cited by speech (Dem. 18.169). A footnote's line is looked for in the Greek or Latin before any translation, and opens in a translation only where the original is numbered differently.
+
 Keyboard shortcuts
    Escape closes any window you are looking at - a results list, a map, a comparison - and so does ⌘W, as in any Mac app. Escape deliberately does nothing in Setup or while a corpus is being ingested, where it would abandon work halfway rather than dismiss a view.
 
@@ -929,6 +931,31 @@ About the translation
 
 Terms
    Public domain: Burton died in 1890.
+"""),
+
+        ("Aristophanes in English", """
+Nine plays of Aristophanes in the prose translation the Athenian Society printed in London in 1912: the Acharnians, Knights, Wasps, Peace, Lysistrata, Thesmophoriazusae, Frogs, Ecclesiazusae and Wealth. Install it from Setup; it is about 1.2 MB in two downloads.
+
+Why these nine
+   Perseus publishes all eleven plays in Greek and has English for two of them, the Clouds in Hickie's translation and the Birds in this same one of 1912. The other nine had no English here beyond the few passages the AI translations cite.
+
+Reading it beside the Greek
+   Each play is another edition of the work Perseus made, in the edition menu as "trans. The Athenian Society (1912)". Open the Greek on one page and the English on the other and they keep together. If the Greek is not in your library, the English is there without it, and the Greek joins it when you install Perseus.
+
+Citations
+   By the line of the Perseus Greek where a speech starts: 52, or 69b for the second part of a verse that two speakers share. In some choral odes Perseus numbers the ode as well, and 2.342 is line 342, in its second ode. A long speech is in several passages. Where the translator made two speeches of what is one in the Greek, the second has the next letter.
+
+Where the line numbers come from
+   The translation is prose and the book has no line numbers. A program matched its speeches to the Greek by their order, length, speakers and proper names. Where it was unsure, and inside the long speeches, an AI (Claude) read the English against the Greek and placed it. Tried on the Birds, which Perseus has numbered itself, this put 713 of 718 passages on the same line as Perseus and the other five within two lines of it. No classicist has checked the numbers.
+
+About the translation
+   The book calls it the first literal and complete one in English, and it does not soften Aristophanes's jokes about sex and excrement. Its translator is not named. Speakers sometimes differ from the Greek page's, because the translator worked from another edition. A few obvious misprints in speakers' names are corrected, and the rest of the text is as Project Gutenberg's Distributed Proofreaders transcribed it.
+
+What is left out
+   The introductions and footnotes, the cast lists, and the Clouds and the Birds, which Perseus has.
+
+Terms
+   Public domain: published in 1912, with no translator named.
 """),
 
         ("Classica Codex AI translations", """

@@ -85,6 +85,43 @@ public class PreferredEditionTests
         Assert.Equal(1, PreferredEdition.IndexOfDefault(editions, "csel"));
     }
 
+    private static Edition In(string language, string urn, string? collection = null) =>
+        new() { CtsUrn = urn, Language = language, Collection = collection };
+
+    /// <summary>
+    /// The Frogs: an AI translation of the lines a study cites, which sorts
+    /// first, and the whole play in English.
+    /// </summary>
+    [Fact]
+    public void AnIncompleteTranslationGivesWayToACompleteOne()
+    {
+        var editions = new[] { In("eng", "frogs.ai-claude"), In("eng", "frogs.athenian-society-eng1", "aristophanes-1912") };
+        bool Incomplete(Edition e) => e.CtsUrn.Contains(".ai-");
+
+        Assert.Equal(1, PreferredEdition.IndexOfDefault(editions, null, Incomplete));
+        Assert.Equal(1, PreferredEdition.IndexOfDefault(editions, "csel", Incomplete));
+        Assert.Equal(0, PreferredEdition.IndexOfDefault(editions, null, _ => false));
+        Assert.Equal(0, PreferredEdition.IndexOfDefault(editions, null, _ => true));
+        Assert.Equal(0, PreferredEdition.IndexOfDefault(editions, null));
+    }
+
+    /// <summary>Not to one in another language: the Egyptian texts' other translation is German.</summary>
+    [Fact]
+    public void AnIncompleteTranslationStaysFirstWhereTheOtherIsInAnotherLanguage()
+    {
+        var editions = new[] { In("eng", "westcar.ai-claude"), In("deu", "westcar.tla-deu") };
+
+        Assert.Equal(0, PreferredEdition.IndexOfDefault(editions, null, e => e.CtsUrn.Contains(".ai-")));
+    }
+
+    [Fact]
+    public void ThePreferredCollectionWinsThoughItIsIncomplete()
+    {
+        var editions = new[] { In("eng", "a"), In("eng", "b", "perseus-greek") };
+
+        Assert.Equal(1, PreferredEdition.IndexOfDefault(editions, "perseus-greek", e => e.CtsUrn == "b"));
+    }
+
     [Fact]
     public void AnEmptyListHasNothingToSelect()
     {

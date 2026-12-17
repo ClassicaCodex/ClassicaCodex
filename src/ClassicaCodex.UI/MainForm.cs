@@ -2794,7 +2794,8 @@ public partial class MainForm : ScaledForm
             });
         }
 
-        var index = PreferredEdition.IndexOfDefault(ordered, PreferredCollectionSettings.Preferred);
+        var index = PreferredEdition.IndexOfDefault(
+            ordered, PreferredCollectionSettings.Preferred, e => coverageNotes.ContainsKey(e.EditionId));
         if (index >= 0) combo.SelectedIndex = index;
     }
 

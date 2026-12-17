@@ -462,7 +462,8 @@ public partial class MainWindow
 
     /// <summary>
     /// Puts every edition of one kind in a picker and selects the reader's
-    /// preferred collection's copy, or the first. The ordering never changes
+    /// preferred collection's copy, or the first that is not an unfinished AI
+    /// translation - see PreferredEdition. The ordering never changes
     /// with the preference - only which row is already selected.
     /// </summary>
     private EditionOption? FillPicker(
@@ -486,7 +487,8 @@ public partial class MainWindow
                 _currentWorkAttribution.Status)))
             .ToList();
 
-        var index = PreferredEdition.IndexOfDefault(ordered, PreferredCollectionSettings.Preferred);
+        var index = PreferredEdition.IndexOfDefault(
+            ordered, PreferredCollectionSettings.Preferred, e => notes.ContainsKey(e.EditionId));
 
         _fillingPickers = true;
         try

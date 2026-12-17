@@ -15,12 +15,13 @@ public static class GutenbergHtml
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>The ebook's HTML on Gutenberg's mirror, which shelves books by the digits of their number.</summary>
-    public static string MirrorUrl(int ebook)
-    {
-        var digits = ebook.ToString();
-        var shelf = string.Join("/", digits[..^1].Select(c => c.ToString()));
-        return $"https://gutenberg.pglaf.org/{shelf}/{ebook}/{ebook}-h/{ebook}-h.htm";
-    }
+    public static string MirrorUrl(int ebook) => $"{Shelf(ebook)}/{ebook}-h/{ebook}-h.htm";
+
+    /// <summary>The ebook's plain text there, in Latin-1, for the older books that were never given an HTML edition.</summary>
+    public static string MirrorTextUrl(int ebook) => $"{Shelf(ebook)}/{ebook}-8.txt";
+
+    private static string Shelf(int ebook) =>
+        $"https://gutenberg.pglaf.org/{string.Join("/", ebook.ToString()[..^1].ToCharArray())}/{ebook}";
 
     /// <summary>The page's body as XML.</summary>
     public static XElement Body(string html)

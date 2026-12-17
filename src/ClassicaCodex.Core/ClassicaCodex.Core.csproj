@@ -87,6 +87,20 @@
          it is read once, whole, and some thirty thousand references repeat
          a great deal. See QuotationLinkFile. -->
     <EmbeddedResource Include="Quotations\QuotationLinks.tsv.gz" />
+
+    <!-- How LSJ and Lewis and Short abbreviate the works they cite, and which
+         work each abbreviation names, for Go to Citation to read a footnote's
+         "Thuc. 2.40.1" or "Pl. R. 514a". Built by tools/CitationAbbreviations
+         from the Perseus lexica. No dictionary text is in it, only the
+         abbreviations, the works' identifiers and how often each was seen.
+         See CitationAbbreviations. -->
+    <EmbeddedResource Include="Citations\CitationAbbreviations.tsv" />
+
+    <!-- The Greek line each speech of the 1912 Aristophanes starts at, for the
+         nine plays the Aristophanes step installs. Built by
+         tools/AristophanesLines. Only the first word of each passage is in
+         it, to notice a text that has changed; the translation is fetched. -->
+    <EmbeddedResource Include="Aristophanes\AristophanesLines.tsv" />
   </ItemGroup>
 
   <ItemGroup>

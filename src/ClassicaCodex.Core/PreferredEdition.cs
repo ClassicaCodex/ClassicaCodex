@@ -34,16 +34,41 @@ public static class PreferredEdition
     /// longer installed at all, and neither is an error - it just means this
     /// particular work has nothing to apply the preference to. Returns -1 for
     /// an empty list, which callers already have to handle.
+    ///
+    /// The first overall gives way where it is <paramref name="incomplete"/>
+    /// and a later one in the same language is not. The AI translations of the
+    /// passages some study cites sort under "trans. Claude", ahead of "trans.
+    /// The Athenian Society", so the Frogs opened on thirty-odd lines of
+    /// English with the whole play one row below. Only in the same language,
+    /// because the other translation of most Egyptian texts is German, and
+    /// some English is more use there to a reader of the English.
     /// </summary>
-    public static int IndexOfDefault(IReadOnlyList<Edition> editions, string? preferredCollection)
+    public static int IndexOfDefault(
+        IReadOnlyList<Edition> editions, string? preferredCollection, Func<Edition, bool>? incomplete = null)
     {
         if (editions.Count == 0) return -1;
-        if (string.IsNullOrWhiteSpace(preferredCollection)) return 0;
+        if (string.IsNullOrWhiteSpace(preferredCollection)) return First(editions, incomplete);
 
         for (var i = 0; i < editions.Count; i++)
         {
             if (string.Equals(editions[i].Collection, preferredCollection.Trim(),
                     StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+
+        return First(editions, incomplete);
+    }
+
+    private static int First(IReadOnlyList<Edition> editions, Func<Edition, bool>? incomplete)
+    {
+        if (incomplete == null || !incomplete(editions[0])) return 0;
+
+        for (var i = 1; i < editions.Count; i++)
+        {
+            if (!incomplete(editions[i])
+                && string.Equals(editions[i].Language, editions[0].Language, StringComparison.OrdinalIgnoreCase))
             {
                 return i;
             }
