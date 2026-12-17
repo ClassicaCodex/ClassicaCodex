@@ -151,15 +151,41 @@ public partial class MainWindow
     private void OnPaneUserSelected(ReaderPane source, int index)
     {
         RememberReadingPosition(source, index);
+        SelectInOtherPage(source, index);
+        ShowSelectedInOtherPage(source);
+    }
+
+    /// <summary>
+    /// The page a passage was last chosen in, by the reader or by a jump. The
+    /// other page has one selected as well, to go with it, and that one is not
+    /// what the reader means by Copy or where Back should return them.
+    /// </summary>
+    private ReaderPane? _chosenIn;
+
+    /// <summary>Both pages, the one a passage was last chosen in first.</summary>
+    private ReaderPane[] PagesByChoice()
+    {
+        var chosen = _chosenIn ?? _originalPane;
+        return new[] { chosen, Counterpart(chosen) };
+    }
+
+    private void SelectInOtherPage(ReaderPane source, int index)
+    {
+        _chosenIn = source;
         if (!_panesLinked) return;
 
         // By citation: row for row, line 9 of the Iliad selected the ninth
         // section of Murray's translation, which is line 285. A page with no
         // such passage has nothing selected, rather than something else.
         var target = Counterpart(source);
-        var row = ReaderPageMatch.RowHolding(source, index, target);
-        target.SelectOnly(row);
-        if (row >= 0) MoveFollower(target, () => target.EnsureVisible(row));
+        target.SelectOnly(ReaderPageMatch.RowHolding(source, index, target));
+    }
+
+    private void ShowSelectedInOtherPage(ReaderPane source)
+    {
+        var target = Counterpart(source);
+        var row = target.SelectedIndex;
+        if (_panesLinked && row >= 0) MoveFollower(target, () => target.EnsureVisible(row));
     }
 
     /// <summary>
@@ -323,13 +349,20 @@ public partial class MainWindow
         return true;
     }
 
-    private static bool SelectByTextNodeId(ReaderPane pane, long textNodeId)
+    private bool SelectByTextNodeId(ReaderPane pane, long textNodeId)
     {
         var row = pane.RowOfNode(textNodeId);
         if (row < 0) return false;
 
         pane.SelectOnly(row);
-        Dispatcher.UIThread.Post(() => pane.ScrollToPassage(row), DispatcherPriority.Background);
+        SelectInOtherPage(pane, row);
+        Dispatcher.UIThread.Post(() =>
+        {
+            // Scrolling this page has the other start where it does, which is
+            // above the passage and can leave the one selected there off it.
+            pane.ScrollToPassage(row);
+            ShowSelectedInOtherPage(pane);
+        }, DispatcherPriority.Background);
         return true;
     }
 
@@ -847,7 +880,7 @@ public partial class MainWindow
     {
         if (_openWork == null) return null;
 
-        foreach (var pane in new[] { _originalPane, _translationPane })
+        foreach (var pane in PagesByChoice())
         {
             if (pane.SelectedNode is { } node) return (_openWork.WorkId, node.TextNodeId);
         }
