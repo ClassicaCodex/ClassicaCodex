@@ -209,6 +209,7 @@ public class DeviceTests
     [InlineData("Translate", "keep Classica Codex on screen while it runs")]
     [InlineData("Medieval Hands", "Once fetched they are on this iPad")]
     [InlineData("Getting started", "It leaves out Greek Lemma Data and Latin Lemma Data")]
+    [InlineData("Aristophanes in English", "Quick Start installs it.")]
     [InlineData("Word Study and dictionaries", "Until that is in, the menu item says so.")]
     public void The_Help_on_an_iPad_says_where_things_are_there(string topic, string said) =>
         Assert.Contains(said, SystemWords.ForDevice(HelpOutline.Expand(HelpTopics.All.Single(t => t.Title == topic).Body)));
@@ -491,6 +492,27 @@ public class DeviceTests
         {
             MacDataFolder.OnDevice = false;
         }
+    }
+
+    /// <summary>
+    /// Quick Start finds its steps by the start of their titles, so a step
+    /// renamed in the catalogue would stop it at once on every new device.
+    /// </summary>
+    [Fact]
+    public void Quick_Start_runs_steps_the_catalogue_has_with_Aristophanes_after_his_Greek()
+    {
+        var titles = SetupDataSourceCatalog.Build(
+                new AuthorRepository(), new LemmaRepository(), new DefinitionRepository(), new ArtifactRepository(), new EditionRepository())
+            .Select(source => source.Title).ToList();
+
+        var steps = QuickStartWindow.Collections
+            .Select(name => Assert.Single(titles, title => title.StartsWith(name, StringComparison.Ordinal)))
+            .ToList();
+
+        Assert.Contains(steps, title => title.StartsWith("Aristophanes in English", StringComparison.Ordinal));
+        Assert.True(
+            steps.FindIndex(title => title.StartsWith("Ancient Greek Texts", StringComparison.Ordinal))
+            < steps.FindIndex(title => title.StartsWith("Aristophanes in English", StringComparison.Ordinal)));
     }
 
     [Fact]

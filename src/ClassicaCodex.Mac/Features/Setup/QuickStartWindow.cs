@@ -13,8 +13,8 @@ namespace ClassicaCodex.Mac.Features.Setup;
 
 /// <summary>
 /// The shortest way to a working library, for a device: the Greek and Latin
-/// classics with their translations, the dictionaries, and the word index, one
-/// after another with nothing to decide. The chooser that leads here says how
+/// classics with their translations, Aristophanes in English, the
+/// dictionaries, and the word index, one after another with nothing to decide. The chooser that leads here says how
 /// much it is, which Apple asks of an app that downloads what it needs to work.
 ///
 /// Guided Setup is forty steps, and right for someone who wants to see them.
@@ -22,7 +22,14 @@ namespace ClassicaCodex.Mac.Features.Setup;
 /// </summary>
 internal sealed class QuickStartWindow : FeatureWindow
 {
-    private static readonly string[] Collections = { "Ancient Greek Texts", "Ancient Latin Texts", "Dictionaries" };
+    /// <summary>
+    /// The Setup steps it runs, by the start of their titles. Aristophanes
+    /// comes after the Greek, because each play is filed beside the Perseus
+    /// Greek of it. It is 1.2 MB and about fifteen seconds, and without it nine
+    /// of his eleven plays have no English.
+    /// </summary>
+    internal static readonly string[] Collections =
+        { "Ancient Greek Texts", "Ancient Latin Texts", "Aristophanes in English", "Dictionaries" };
 
     private readonly IReaderHost _host;
     private readonly List<(string Name, StateMark Mark, Func<CancellationToken, Task> Run)> _steps = new();
@@ -127,6 +134,8 @@ internal sealed class QuickStartWindow : FeatureWindow
         }
         catch (OperationCanceledException)
         {
+            // Otherwise the step that was stopped goes on showing it is running.
+            _steps[_finished].Mark.State = StepState.Pending;
             Stopped("Stopped. Anything already installed is kept.");
         }
         catch (Exception ex)

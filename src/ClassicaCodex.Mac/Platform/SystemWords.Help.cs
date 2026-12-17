@@ -92,6 +92,8 @@ internal static partial class SystemWords
     private static readonly (string Mac, string Device)[] DeviceHelpPhrases =
     {
         ("Hover any line to see its citation reference.\n\n", string.Empty),
+        ("Install it from Setup; it is about 1.2 MB in two downloads.",
+            "Quick Start installs it. A library set up before it did can add it from Choose Collections in Setup; it is about 1.2 MB in two downloads."),
         ("Clearing the box brings them all back, and ⌘L jumps to it.", "Clearing the box brings them all back."),
         ("Hovering the icon says which state it is in, and it takes the accent colour", "The icon takes the accent colour"),
         ("; ⌘1 and ⌘2 do the same.", "."),
