@@ -155,12 +155,14 @@ public class ReaderJumpTests
         {
             var target = random.Next(Passages - 60);
             var page = pages[jump % 2];
+            var other = pages[1 - jump % 2];
             Assert.Equal(true, go.Invoke(window, [page, page.NodeAt(target)!.TextNodeId]));
             await Screens.Settle(3);
 
             // The page jumped in shows the passage, a little below the top, and
-            // the other starts where that one does.
-            if (!Shows(page, target) || pages[0].TopIndex != pages[1].TopIndex)
+            // the other starts where that one does, or as much further on as
+            // it has to for the passage to be on it as well.
+            if (!Shows(page, target) || !Shows(other, target) || other.TopIndex < page.TopIndex || other.TopIndex > target)
                 missed.Add($"to {target}, pages at {pages[0].TopIndex} and {pages[1].TopIndex}");
         }
 
