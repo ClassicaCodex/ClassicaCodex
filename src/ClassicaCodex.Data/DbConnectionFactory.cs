@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.Data.Sqlite;
 
 namespace ClassicaCodex.Data;
@@ -129,8 +130,34 @@ public static class DbConnectionFactory
             Cache = SqliteCacheMode.Default
         };
 
-        return new SqliteConnection(builder.ConnectionString);
+        var conn = new SqliteConnection(builder.ConnectionString);
+        conn.StateChange += (_, change) =>
+        {
+            if (change.CurrentState == ConnectionState.Closed) QuietTimer.Change(Quiet, Timeout.InfiniteTimeSpan);
+        };
+        return conn;
     }
+
+    /// <summary>How long after the last use of the library its file is closed.</summary>
+    internal static TimeSpan Quiet { get; set; } = TimeSpan.FromSeconds(1);
+
+    private static readonly Timer QuietTimer = new(_ => CloseFile());
+
+    /// <summary>
+    /// Closes the library's file, so that it is whole. In WAL mode the newest
+    /// changes are in a second file, classicacodex.db-wal, and SQLite only
+    /// folds them in and deletes that file when the last connection closes. A
+    /// closed connection is not closed at all: it waits in a pool, for
+    /// minutes. The Help tells readers to copy the one file as their backup,
+    /// and until this was here a copy had none of what they had just written.
+    /// A backup put over it could be damaged by the second file, too.
+    ///
+    /// It happens by itself once the library has been quiet for a second,
+    /// which is before anyone can reach a file manager, and works with the app
+    /// still on screen beside one. A connection in use is left alone and
+    /// closes when it is done.
+    /// </summary>
+    public static void CloseFile() => SqliteConnection.ClearAllPools();
 
     /// <summary>
     /// Forces SQLite to fold the WAL file back into the main database file.
