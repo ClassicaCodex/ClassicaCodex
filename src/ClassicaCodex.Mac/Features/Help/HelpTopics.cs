@@ -928,6 +928,31 @@ Terms
    Public domain: Burton died in 1890.
 """),
 
+        ("Aristophanes in English", """
+Nine plays of Aristophanes in the prose translation the Athenian Society printed in London in 1912: the Acharnians, Knights, Wasps, Peace, Lysistrata, Thesmophoriazusae, Frogs, Ecclesiazusae and Wealth. Install it from Setup; it is about 1.2 MB in two downloads.
+
+Why these nine
+   Perseus publishes all eleven plays in Greek and has English for two of them, the Clouds in Hickie's translation and the Birds in this same one of 1912. The other nine had no English here beyond the few passages the AI translations cite.
+
+Reading it beside the Greek
+   Each play is another edition of the work Perseus made, in the edition menu as "trans. The Athenian Society (1912)". Open the Greek on one page and the English on the other and they keep together. If the Greek is not in your library, the English is there without it, and the Greek joins it when you install Perseus.
+
+Citations
+   By the line of the Perseus Greek where a speech starts: 52, or 69b for the second part of a verse that two speakers share. In some choral odes Perseus numbers the ode as well, and 2.342 is line 342, in its second ode. A long speech is in several passages. Where the translator made two speeches of what is one in the Greek, the second has the next letter.
+
+Where the line numbers come from
+   The translation is prose and the book has no line numbers. A program matched its speeches to the Greek by their order, length, speakers and proper names. Where it was unsure, and inside the long speeches, an AI (Claude) read the English against the Greek and placed it. Tried on the Birds, which Perseus has numbered itself, this put 713 of 718 passages on the same line as Perseus and the other five within two lines of it. No classicist has checked the numbers.
+
+About the translation
+   The book calls it the first literal and complete one in English, and it does not soften Aristophanes's jokes about sex and excrement. Its translator is not named. Speakers sometimes differ from the Greek page's, because the translator worked from another edition. A few obvious misprints in speakers' names are corrected, and the rest of the text is as Project Gutenberg's Distributed Proofreaders transcribed it.
+
+What is left out
+   The introductions and footnotes, the cast lists, and the Clouds and the Birds, which Perseus has.
+
+Terms
+   Public domain: published in 1912, with no translator named.
+"""),
+
         ("Classica Codex AI translations", """
 English for texts that have no published English, made by AI and labelled as such: 314 whole Latin and Greek works, about 10.7 million words of English, and about 15,800 lines of cited passages from 440 more works in twelve languages. Install it from Setup after the collections it translates; it is about 32 MB.
 

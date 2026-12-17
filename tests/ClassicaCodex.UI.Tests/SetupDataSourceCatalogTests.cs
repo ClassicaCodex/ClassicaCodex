@@ -1,5 +1,6 @@
 using ClassicaCodex.Data.Repositories;
 using ClassicaCodex.Ingestion.AiTranslations;
+using ClassicaCodex.Ingestion.Aristophanes;
 using ClassicaCodex.UI;
 using Xunit;
 
@@ -129,6 +130,24 @@ public class SetupDataSourceCatalogTests
         Assert.All(
             Build().Where(s => s.FetchMode == SetupFetchMode.GitClone && s.RepoUrl != url),
             s => Assert.Equal(new[] { ".xml" }, s.ClonedFileExtensions));
+    }
+
+    /// <summary>
+    /// Nine plays, and where their line numbers came from said before anyone
+    /// installs them.
+    /// </summary>
+    [Fact]
+    public void TheAristophanesStepNamesItsPlaysAndSaysWhereTheLineNumbersCameFrom()
+    {
+        var step = Assert.Single(Build(), s => s.Title.StartsWith("Aristophanes", StringComparison.Ordinal));
+
+        Assert.Equal(SetupFetchMode.SelfManaged, step.FetchMode);
+        Assert.Equal(9, AristophanesIngestService.Plays.Length);
+        Assert.All(AristophanesIngestService.Plays, p => Assert.Contains(p.Title, step.PlainLanguageDescription));
+        Assert.Contains("by an AI", step.PlainLanguageDescription);
+        Assert.Contains("No classicist", step.PlainLanguageDescription);
+        Assert.Contains("Public domain", step.PlainLanguageDescription);
+        Assert.Equal(2, step.Links.Count);
     }
 
     /// <summary>
