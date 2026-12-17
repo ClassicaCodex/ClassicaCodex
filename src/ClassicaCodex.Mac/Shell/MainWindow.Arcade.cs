@@ -15,9 +15,10 @@ public partial class MainWindow
     /// <summary>The page the player last used, so a submitted selection comes from the right side.</summary>
     private ReaderPane? _arcadePane;
 
-    /// <summary>The passage selected in the page last used, or in the original if neither has been.</summary>
-    public long? SelectedPassageId => (_arcadePane ?? _originalPane).SelectedNode?.TextNodeId
-                                      ?? (_arcadePane == null ? _translationPane.SelectedNode?.TextNodeId : null);
+    /// <summary>The passage selected in the page last used, or the one last gone to if neither has been.</summary>
+    public long? SelectedPassageId => _arcadePane != null
+        ? _arcadePane.SelectedNode?.TextNodeId
+        : PagesByChoice().Select(pane => pane.SelectedNode?.TextNodeId).FirstOrDefault(id => id != null);
 
     /// <summary>
     /// Jumps to a passage and puts it at the top of whichever page holds it,

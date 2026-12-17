@@ -763,10 +763,8 @@ public partial class MainWindow
     }
 
     private ReaderPane? FocusedPane =>
-        _translationPane.SelectedNode != null && _translationPane.List.IsKeyboardFocusWithin ? _translationPane
-        : _originalPane.SelectedNode != null ? _originalPane
-        : _translationPane.SelectedNode != null ? _translationPane
-        : null;
+        PagesByChoice().FirstOrDefault(pane => pane.SelectedNode != null && pane.List.IsKeyboardFocusWithin)
+        ?? PagesByChoice().FirstOrDefault(pane => pane.SelectedNode != null);
 
     private async Task CopySelectedAsync()
     {
