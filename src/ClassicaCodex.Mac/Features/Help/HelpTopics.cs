@@ -552,14 +552,14 @@ Options
 
 Formats: plain text, Word (.docx), or PDF.
 
-Every exported translation carries the edition it came from - "trans. Samuel Butler", "trans. Gemini (AI-generated)", or your own name if it is your workbench translation. Exported text outlives the application that produced it, and whether a rendering is a published translation, your own, or a machine's has to travel with it: that is the point at which text stops being something you are reading and becomes something you are pasting into an essay.
+Every translation exported this way carries the edition it came from - "trans. Samuel Butler", "trans. Gemini (AI-generated)", or your own name if it is your workbench translation. Exported text outlives the application that produced it, and whether a rendering is a published translation, your own, or a machine's has to travel with it: that is the point at which text stops being something you are reading and becomes something you are pasting into an essay.
 
 About bilingual export: the two editions are matched by citation reference, which is the only thing they genuinely share. Where a translation is divided more coarsely than the original - an English chapter covering a dozen Latin sections - it's matched to the section it covers and shown once. Introductions and cast lists that exist only in the translation are still included. The status line tells you how many lines actually paired.
 
 A set of passages gathered from across the library
    Right-click anywhere in a results list and choose Export All Passages. Available wherever the app gathers passages from more than one work: the Tag Browser, Concordance, Word Study, Intertextual Echoes, Reception History, Auto-Tag, Morphology, Places Map, and Bookmarks.
 
-   It exports the whole list, not the row you clicked - that's what the word "All" is doing there. A single passage already has its own export, from the reader.
+   It exports the whole list, not the row you clicked - that's what the word "All" is doing there. It can give each line's author, work and reference, but not which edition the line comes from. A single passage already has its own export, from the reader.
 
 Options
    Show citation refs - as above

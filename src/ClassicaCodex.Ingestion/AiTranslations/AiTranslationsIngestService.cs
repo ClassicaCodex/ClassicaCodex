@@ -113,7 +113,7 @@ public sealed record AiTranslationsSurvey(int Files, int WithSource, int Install
 /// <b>They are stored the way Create Translation stores Gemini's.</b> One
 /// translation edition per work, "&lt;work&gt;.ai-claude", whose translator,
 /// "Claude (AI-generated)", is what labels it AI-made in the edition list, in
-/// exports and in the incomplete-coverage note. Each line is filed under the
+/// exports from the reader and in the incomplete-coverage note. Each line is filed under the
 /// citation reference of the line it translates, and takes that line's place
 /// and kind, so it sits beside its original in the reader. No collection is
 /// written, so no collection filter ever hides a translation from the text
