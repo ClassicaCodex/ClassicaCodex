@@ -1736,9 +1736,9 @@ public static class SetupDataSourceCatalog
             // is already here.
             new SetupDataSource
             {
-                Title = "Classica Codex AI translations of texts with no published English",
+                Title = "Classica Codex AI translations into English",
                 RepoUrl = AiTranslationsIngestService.RepositoryUrl,
-                DisplayNote = "about 32 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
+                DisplayNote = "about 60 MB; AI-generated and labelled so, reviewed by no specialist; install the texts they translate first",
                 DefaultDestination = aiTranslationsDestination,
 
                 // The translations are JSON, and a clone writes out only XML
@@ -1761,23 +1761,28 @@ public static class SetupDataSourceCatalog
                 },
 
                 PlainLanguageDescription =
-                    "English for texts that have none published, in two parts. 314 whole Latin and Greek works, "
-                    + "about 10.7 million words of English, for which we could find no complete English "
-                    + "translation by a person - from Perseus, First1KGreek, CSEL and the Patrologia Latina. "
-                    + "And about 15,800 lines from 440 more works in twelve languages - Greek and Latin, Old Norse, "
-                    + "Middle High German, Egyptian, Old French, Dante's Italian, Hebrew and Aramaic - the passages "
-                    + "that the Atlas of Ancient Myth, Magic in the Ancient Texts and a study of demons and angels "
-                    + "cite. Each is filed beside the text it translates, line for line, as another translation "
-                    + "of that work. "
-                    + "These are AI translations. Claude made them from the original and a second AI, Codex, "
+                    "English for texts that had none in the library, in two parts. The first is 607 whole works, "
+                    + "every line the library has of each, about 23 million words of English: Latin, nearly all "
+                    + "from the Patrologia Latina and CSEL; Greek, nearly all from Post-Classical Greek Texts; "
+                    + "and Middle High German, from ReM. We chose them because we could find no complete English "
+                    + "translation by a person. A closer search has since found one for 54 of them, and the app "
+                    + "names it in the work's details. "
+                    + "The second part is about 14,600 lines from 414 more works in twelve languages, among them "
+                    + "Greek, Latin, Old Norse, Middle High German, Egyptian, Old French, Dante's Italian, Hebrew "
+                    + "and Aramaic: the passages cited by two websites, the Atlas of Ancient Myth and Magic in the "
+                    + "Ancient Texts, and by a study of demons and angels. Each is filed beside the text it "
+                    + "translates, line for line, as a translation of that work like any other. "
+                    + "These are AI translations. Claude made them from the original, and a second AI, Codex, "
                     + "checked them against it: every cited passage, but only samples of the whole works, about "
-                    + "4% of their words. The objections that held up were corrected; no specialist has reviewed "
-                    + "them. The reader labels every one \"Claude (AI-generated)\". A cited-passage translation "
-                    + "covers part of its work, and the edition list says how much. "
+                    + "3% of their words. The objections that held up were corrected; no specialist has reviewed "
+                    + "them. The reader labels every one \"Claude (AI-generated)\". Most cited-passage "
+                    + "translations cover only part of their work, and the edition list says how much. "
                     + "Install the collections they translate first: a translation whose text is not in your "
                     + "library is skipped and noted, and running this step again after adding a collection "
-                    + "picks it up. Each translation carries its source's licence, CC BY-SA 4.0 or CC BY 4.0, "
-                    + "and the credit that licence asks for.",
+                    + "picks it up. If you installed these before 26 December 2026, run it again too: the step "
+                    + "stays ticked even when there is a newer version. "
+                    + "Each translation carries a licence its source allows, CC BY-SA 4.0 or CC BY 4.0, and the "
+                    + "credit that licence asks for.",
 
                 // No stamp and no completion record: the translations carry no
                 // collection, so that no collection filter hides one from the

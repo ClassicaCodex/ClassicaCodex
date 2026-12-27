@@ -105,15 +105,15 @@ public sealed record AiTranslationsSurvey(int Files, int WithSource, int Install
 
 /// <summary>
 /// Puts the Classica Codex AI translations into the library: English for
-/// texts that have no published English - 314 whole Latin and Greek works,
-/// and cited passages from 440 more works in twelve languages - made by
-/// Claude, checked by a second AI, Codex (the whole works only in samples),
-/// and reviewed by no specialist.
+/// texts that had none in it - 607 whole works in Latin, Greek and Middle
+/// High German, and cited passages from 414 more works in twelve languages -
+/// made by Claude, checked by a second AI, Codex (the whole works only in
+/// samples), and reviewed by no specialist.
 ///
 /// <b>They are stored the way Create Translation stores Gemini's.</b> One
 /// translation edition per work, "&lt;work&gt;.ai-claude", whose translator,
 /// "Claude (AI-generated)", is what labels it AI-made in the edition list, in
-/// exports and in the incomplete-coverage note. Each line is filed under the
+/// exports from the reader and in the incomplete-coverage note. Each line is filed under the
 /// citation reference of the line it translates, and takes that line's place
 /// and kind, so it sits beside its original in the reader. No collection is
 /// written, so no collection filter ever hides a translation from the text
